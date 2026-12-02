@@ -7,7 +7,10 @@ Uso:
 Lê assets/books/<slug>.js (o mesmo livro do leitor) e os dados de assets/data.js, e gera:
     assets/downloads/<slug>.epub
     assets/downloads/<slug>.pdf
-    assets/books/<slug>/cover.jpg     -> capa (primeira ilustração + título), usada no EPUB
+    assets/books/<slug>/cover.jpg     -> capa (imagem + título), usada no EPUB
+
+A imagem da capa é assets/books/<slug>/capa.jpg (a que se indica ao publicar a história).
+As histórias antigas, que não a têm, usam a primeira ilustração do livro.
 
 A capa e o PDF são desenhados em HTML e "impressos" com o Google Chrome sem janela,
 por isso o Chrome tem de estar instalado. Os tipos de letra vêm do Google Fonts (é preciso rede).
@@ -205,8 +208,12 @@ def chrome(args, tmp):
 
 
 def pick_picture(slug, book, meta):
-    """Ilustração para a capa: a primeira grande do livro (as capas do site são miniaturas pequenas).
-    Só as histórias ilustradas têm; as do arquivo ficam com a capa só com título."""
+    """Imagem para a capa: a que foi fornecida com a história (assets/books/<slug>/capa.jpg).
+    As histórias antigas não a têm: usam a primeira ilustração grande do livro (as capas do site são
+    miniaturas pequenas) e, se não forem ilustradas, ficam com a capa só com título."""
+    given = BOOKS / slug / "capa.jpg"
+    if given.exists():
+        return given
     if not meta.get("cover"):
         return None
     big = next((b for b in book["blocks"] if b["type"] == "img" and not b.get("small")), None)
@@ -278,6 +285,8 @@ def xhtml(title, body, epub_ns=False):
 def make_epub(slug, book, meta, picture, cover):
     notes = book.get("notes", [])
     images = [b["src"].split("/")[-1] for b in book["blocks"] if b["type"] == "img"]
+    if picture and picture.name not in images:   # a capa fornecida (capa.jpg) também vai dentro do EPUB
+        images.append(picture.name)
 
     story = story_html(book, lambda n: f"notes.xhtml#n{n}")
     story = story.replace('<a class="fn"', '<a epub:type="noteref" class="fn"')
