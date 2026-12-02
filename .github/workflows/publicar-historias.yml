@@ -1,6 +1,6 @@
 name: Publicar histórias novas
 
-# Corre quando alguém carrega um PDF, uma imagem ou um .txt para a pasta novas-historias/
+# Corre quando alguém carrega um PDF ou um .txt para a pasta novas-historias/
 # (ou quando se carrega em "Run workflow" na aba Actions).
 on:
   push:
@@ -8,10 +8,6 @@ on:
     paths:
       - "novas-historias/*.pdf"
       - "novas-historias/*.txt"
-      - "novas-historias/*.png"
-      - "novas-historias/*.jpg"
-      - "novas-historias/*.jpeg"
-      - "novas-historias/*.webp"
   workflow_dispatch:
 
 permissions:
@@ -34,10 +30,7 @@ jobs:
       - name: Instalar as ferramentas de conversão
         run: pip install pymupdf pillow
 
-      # Se uma história falhar, as outras publicam-se na mesma e são guardadas.
       - name: Publicar as histórias novas
-        id: publicar
-        continue-on-error: true
         env:
           PYTHONDONTWRITEBYTECODE: "1"
         run: python3 tools/add_story.py
@@ -53,9 +46,3 @@ jobs:
             git commit -m "Publicar histórias novas"
             git push
           fi
-
-      - name: Avisar se alguma história não foi publicada
-        if: steps.publicar.outcome == 'failure'
-        run: |
-          echo "Alguma história não foi publicada. Abre o passo 'Publicar as histórias novas' para ver o motivo."
-          exit 1
