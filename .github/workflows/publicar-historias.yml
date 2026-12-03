@@ -16,6 +16,7 @@ on:
 
 permissions:
   contents: write
+  pages: write
 
 concurrency:
   group: publicar-historias
@@ -53,6 +54,12 @@ jobs:
             git commit -m "Publicar histórias novas"
             git push
           fi
+
+      - name: Atualizar o site no GitHub Pages
+        if: steps.guardar.outputs.alterado == 'true'
+        run: gh api -X POST /repos/${{ github.repository }}/pages/builds
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Avisar se alguma história não foi publicada
         if: steps.publicar.outcome == 'failure'
