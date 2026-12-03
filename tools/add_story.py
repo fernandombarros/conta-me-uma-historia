@@ -1,22 +1,34 @@
 #!/usr/bin/env python3
 """Publica as histórias novas que estão em novas-historias/.
 
-Uma história nova são dois ficheiros com o mesmo nome:
-  Nome.pdf  - a história original
-  Nome.txt  - os detalhes, uma linha por campo:
+Uma história nova é um ficheiro .txt com os detalhes, mais os ficheiros que ele indica.
+Tudo fica na pasta novas-historias/. O .txt tem uma linha por campo:
+
               Título: O Título da História
               Idade: 5 a 9
               Frase: Uma frase curta que aparece na página da história.
               Estado: rascunho          (opcional: "rascunho" ou "publicar", por omissão "publicar")
-              Destaque: sim            (opcional: "sim" ou "não"; a história em destaque aparece na página inicial)
+              Destaque: sim             (opcional: "sim" ou "não"; a história em destaque aparece na página inicial)
+              Texto: Nome do ficheiro do texto.pdf
+              Capa: Nome da imagem.png  (opcional: .png, .jpg, .jpeg ou .webp)
+              Quiz: Nome do quiz.pdf    (opcional)
+              Respostas: A, B, D, C...  (obrigatória se houver Quiz: a letra certa de cada pergunta)
+              Imagens: Nome da história em imagens.pdf   (opcional)
 
-Um .txt sem PDF muda uma história que já existe (Estado e/ou Destaque).
+Se não houver a linha "Texto:", o PDF do texto tem de ter o mesmo nome que o .txt.
+A imagem da capa é a que se indica em "Capa:". É a que aparece nos cartões, na página do livro
+e no destaque da página inicial. Sem "Capa:", usa-se a primeira ilustração da história.
+
+Um .txt sem texto (sem PDF) muda uma história que já existe (Estado e/ou Destaque).
 
 Para cada história nova, o script:
   1. cria o livro para o leitor do site (tools/pdf_to_book.py);
-  2. acrescenta a história à lista de assets/data.js;
-  3. cria a capa, o EPUB e o PDF para descarregar (tools/export_books.py);
-  4. move os ficheiros para novas-historias/feitas/.
+  2. guarda a capa (assets/books/<slug>/capa.jpg);
+  3. se houver quiz, cria as perguntas com as respostas certas (tools/pdf_to_quiz.py);
+  4. se houver história em imagens, guarda o PDF (assets/books/<slug>/imagens.pdf);
+  5. acrescenta a história à lista de assets/data.js;
+  6. cria o EPUB e o PDF para descarregar (tools/export_books.py);
+  7. move os ficheiros para novas-historias/feitas/.
 
 Se uma história falhar, o script desfaz o que já tinha feito por ela e
 continua com as outras. Termina com erro se alguma falhou.
@@ -31,15 +43,21 @@ import sys
 import unicodedata
 from pathlib import Path
 
+from PIL import Image, ImageOps
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import export_books  # noqa: E402
 import pdf_to_book   # noqa: E402
+import pdf_to_quiz   # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 INBOX = ROOT / "novas-historias"
 DONE = INBOX / "feitas"
 DATA = ROOT / "assets" / "data.js"
 TEMPLATE = "modelo.txt"  # o modelo que o autor copia; não é uma história
+IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp"}
+PDF_EXT = {".pdf"}
+CAPA_WIDTH = 1400
 
 
 def normalise(text):
@@ -53,9 +71,20 @@ def slugify(title):
     return re.sub(r"[^a-z0-9]+", "-", normalise(title)).strip("-")
 
 
+def read_text(path):
+    """Lê um .txt em UTF-8 ou, se vier do Bloco de Notas antigo do Windows, em ANSI."""
+    raw = path.read_bytes()
+    for encoding in ("utf-8-sig", "cp1252"):
+        try:
+            return raw.decode(encoding)
+        except UnicodeDecodeError:
+            pass
+    return raw.decode("latin-1")
+
+
 def read_details(path):
     details = {}
-    for line in path.read_text(encoding="utf-8-sig").splitlines():
+    for line in read_text(path).splitlines():
         if ":" in line:
             key, value = line.split(":", 1)
             details[normalise(key)] = value.strip()
@@ -83,16 +112,96 @@ def parse_flags(details):
     return draft, featured
 
 
-def story_entry(title, slug, blurb, age, draft, featured):
+def parse_answers(value):
+    """'A, B, D' (ou 'ABD', ou '1-A, 2-B') -> [0, 1, 3]."""
+    if not value.strip():
+        raise ValueError('falta a linha "Respostas:" com a letra certa de cada pergunta '
+                         '(por exemplo "Respostas: A, B, D, C")')
+    cleaned = re.sub(r"\d+\s*[-.):]\s*", "", value)
+    letters = []
+    for token in re.findall(r"[^\s,;.\-–]+", cleaned):
+        if not re.fullmatch(r"[A-Ha-h]+", token):
+            raise ValueError(f'em "Respostas:", "{token}" não é uma resposta (usa letras de A a H)')
+        letters.extend(token.upper())
+    return [pdf_to_quiz.LETTERS.index(letter) for letter in letters]
+
+
+# ---------- Ficheiros da pasta novas-historias ----------
+
+def inbox_files():
+    return [p for p in INBOX.iterdir() if p.is_file()]
+
+
+def find_file(name, files):
+    """Procura na pasta o ficheiro indicado, sem ligar a maiúsculas nem a acentos.
+    Aceita também o nome sem a extensão (o Windows costuma escondê-la)."""
+    wanted = normalise(name)
+    found = [p for p in files if normalise(p.name) == wanted]
+    if not found:
+        found = [p for p in files if normalise(p.stem) == wanted]
+    if len(found) > 1:
+        raise ValueError(f'há mais do que um ficheiro com o nome "{name}"')
+    return found[0] if found else None
+
+
+def resolve(txt, details):
+    """Descobre os ficheiros desta história. Devolve ({campo: caminho}, [problemas])."""
+    files = [p for p in inbox_files() if p != txt]
+    wanted = [  # (campo, linha do .txt, extensões aceites)
+        ("texto", "Texto", PDF_EXT),
+        ("capa", "Capa", IMAGE_EXT),
+        ("quiz", "Quiz", PDF_EXT),
+        ("imagens", "Imagens", PDF_EXT),
+    ]
+    found, problems = {}, []
+    for key, label, kinds in wanted:
+        # Se alguém colar o caminho completo (C:\...\ficheiro.pdf), fica só o nome do ficheiro.
+        name = details.get(key, "").strip().strip('"“”').replace("\\", "/").split("/")[-1].strip()
+        try:
+            if not name:
+                if key == "texto":  # sem a linha "Texto:", o PDF do texto tem o mesmo nome que o .txt
+                    path = find_file(txt.stem + ".pdf", files)
+                    if path:
+                        found[key] = path
+                continue
+            path = find_file(name, files)
+        except ValueError as error:
+            problems.append(str(error))
+            continue
+        if path is None:
+            problems.append(f'não encontrei na pasta novas-historias o ficheiro "{name}" (da linha "{label}:")')
+        elif path.suffix.lower() not in kinds:
+            tipos = ", ".join(sorted(k.lstrip(".") for k in kinds))
+            problems.append(f'o ficheiro "{path.name}" (da linha "{label}:") tem de ser {tipos}')
+        else:
+            found[key] = path
+    return found, problems
+
+
+# ---------- Lista do site (assets/data.js) ----------
+
+def story_entry(title, slug, blurb, age, draft, featured, quiz=False, pictures=False):
     """Linha nova para a lista ILLUSTRATED de assets/data.js."""
     flags = ("draft: true, " if draft else "") + ("featured: true, " if featured else "")
+    extras = ""
+    if quiz:  # "quiz" também é preciso: o livro só mostra o botão "Consegues acertar?" se existir
+        extras += f', quiz: "quiz.html?h={slug}", quizPage: true'
+    if pictures:
+        extras += f', pictures: "assets/books/{slug}/imagens.pdf"'
     return (f'  {{ title: {json.dumps(title, ensure_ascii=False)}, book: "{slug}", {flags}'
             f'blurb: {json.dumps(blurb, ensure_ascii=False)}, age: [{age[0]}, {age[1]}], '
-            f'cover: "assets/books/{slug}/cover.jpg" }},')
+            f'cover: "assets/books/{slug}/capa.jpg"{extras} }},')
 
 
-def add_entry(entry):
+def add_entry(entry, slug):
     source = DATA.read_text(encoding="utf-8")
+    lines = source.split("\n")
+    # Uma entrada antiga com o mesmo livro (por exemplo de uma história apagada à mão) sai da lista.
+    kept = [line for line in lines
+            if not (f'book: "{slug}", ' in line and line.strip().startswith("{ title:") and line.rstrip().endswith("},"))]
+    if len(kept) != len(lines):
+        print(f"Tirei da lista do site uma entrada antiga de '{slug}'.")
+    source = "\n".join(kept)
     start = source.index("window.ILLUSTRATED = [")
     end = source.index("\n];", start)  # fim da lista
     DATA.write_text(source[:end] + "\n" + entry + source[end:], encoding="utf-8")
@@ -121,10 +230,42 @@ def set_flags(slug, draft=None, featured=None):
     DATA.write_text("\n".join(lines), encoding="utf-8")
 
 
+# ---------- Capa ----------
+
+def make_capa(slug, image):
+    """Grava assets/books/<slug>/capa.jpg: a imagem fornecida ou, sem ela, a primeira ilustração grande."""
+    book_dir = export_books.BOOKS / slug
+    if image:
+        source = image
+    else:
+        book = export_books.load_js(export_books.BOOKS / f"{slug}.js")
+        big = next((b for b in book["blocks"] if b["type"] == "img" and not b.get("small")), None)
+        if not big:
+            raise ValueError('a história não tem ilustrações e não foi indicada uma imagem na linha "Capa:"')
+        source = book_dir / big["src"].split("/")[-1]
+        print('Atenção: não foi indicada uma imagem na linha "Capa:". Usei a primeira ilustração da história.')
+
+    img = ImageOps.exif_transpose(Image.open(source))
+    if img.mode in ("RGBA", "LA") or "transparency" in img.info:  # PNG com fundo transparente
+        img = img.convert("RGBA")
+        background = Image.new("RGB", img.size, "white")
+        background.paste(img, mask=img.split()[-1])
+        img = background
+    else:
+        img = img.convert("RGB")
+    if img.width > CAPA_WIDTH:
+        img = img.resize((CAPA_WIDTH, round(img.height * CAPA_WIDTH / img.width)), Image.LANCZOS)
+    book_dir.mkdir(parents=True, exist_ok=True)
+    img.save(book_dir / "capa.jpg", "JPEG", quality=85, optimize=True, progressive=True)
+
+
+# ---------- Publicar ----------
+
 def undo(slug, data_before):
     """Repõe o site como estava antes de tentar publicar esta história."""
     DATA.write_text(data_before, encoding="utf-8")
     (export_books.BOOKS / f"{slug}.js").unlink(missing_ok=True)
+    (export_books.BOOKS / f"{slug}.quiz.js").unlink(missing_ok=True)
     shutil.rmtree(export_books.BOOKS / slug, ignore_errors=True)
     for ext in ("epub", "pdf"):
         (export_books.OUT / f"{slug}.{ext}").unlink(missing_ok=True)
@@ -136,8 +277,7 @@ def move_done(*files):
         shutil.move(str(f), DONE / f.name)
 
 
-def publish(pdf, txt):
-    details = read_details(txt)
+def publish(txt, details, found):
     title = details.get("titulo", "")
     if not title:
         raise ValueError('falta a linha "Título:" no ficheiro .txt')
@@ -155,34 +295,51 @@ def publish(pdf, txt):
     if (export_books.BOOKS / f"{slug}.js").exists():
         raise ValueError(f"já existe uma história com o nome '{slug}'")
 
+    # O questionário lê-se já, antes de tudo o resto: se o PDF ou as respostas não baterem certo, pára aqui.
+    quiz = None
+    if found.get("quiz"):
+        quiz = pdf_to_quiz.build(found["quiz"], slug, parse_answers(details.get("respostas", "")))
+    elif details.get("respostas"):
+        print('Atenção: há uma linha "Respostas:" mas não há "Quiz:". Ignorei as respostas.')
+
     print(f"A publicar '{title}' ({slug})...")
     data_before = DATA.read_text(encoding="utf-8")
     try:
-        pdf_to_book.main(str(pdf), slug, title)
+        pdf_to_book.main(str(found["texto"]), slug, title)
+        make_capa(slug, found.get("capa"))
+        if quiz:
+            pdf_to_quiz.save(quiz)
+        if found.get("imagens"):
+            shutil.copy(found["imagens"], export_books.BOOKS / slug / "imagens.pdf")
         if featured:
             unfeature_all()
-        add_entry(story_entry(title, slug, blurb, age, draft, featured))
+        add_entry(story_entry(title, slug, blurb, age, draft, featured,
+                              quiz=bool(quiz), pictures=bool(found.get("imagens"))), slug)
         export_books.main([slug])
     except Exception:
         undo(slug, data_before)
         raise
 
-    move_done(pdf, txt)
-    print(f"'{title}' publicada{' como rascunho' if draft else ''}.")
+    move_done(txt, *found.values())
+    extras = [x for x, ok in (("quiz", quiz), ("história em imagens", found.get("imagens"))) if ok]
+    print(f"'{title}' publicada{' como rascunho' if draft else ''}"
+          f"{' (com ' + ' e '.join(extras) + ')' if extras else ''}.")
 
 
-def update(txt):
+def update(txt, details, found):
     """Muda o Estado ou o Destaque de uma história que já está no site."""
-    details = read_details(txt)
     title = details.get("titulo", "")
     if not title:
         raise ValueError('falta a linha "Título:" no ficheiro .txt')
+    if found:
+        raise ValueError("a capa, o quiz e a história em imagens só se juntam quando se publica a história "
+                         'com o PDF do texto (linha "Texto:")')
     draft, featured = parse_flags(details)
     if draft is None and featured is None:
         raise ValueError('nada para mudar: indique "Estado:" ou "Destaque:"')
     slug = slugify(title)
     if not (export_books.BOOKS / f"{slug}.js").exists():
-        raise ValueError(f"não encontrei a história '{title}'. Para uma história nova, carregue também o PDF.")
+        raise ValueError(f"não encontrei a história '{title}'. Para uma história nova, carregue também o PDF do texto.")
 
     data_before = DATA.read_text(encoding="utf-8")
     try:
@@ -196,30 +353,35 @@ def update(txt):
 
 def main():
     failed = False
+    claimed = set()   # ficheiros que pertencem a alguma história
+    stories = [t for t in sorted(INBOX.glob("*.txt")) if normalise(t.name) != TEMPLATE]
 
-    for pdf in sorted(INBOX.glob("*.pdf")):
-        txt = pdf.with_suffix(".txt")
-        if not txt.exists():
-            print(f"{pdf.name}: falta o ficheiro {txt.name} com o título, a idade e a frase. Não publiquei esta história.")
-            failed = True
-            continue
+    for txt in stories:
         try:
-            publish(pdf, txt)
+            details = read_details(txt)
+            found, problems = resolve(txt, details)
+            claimed.update(found.values())
+            if problems:
+                for problem in problems:
+                    print(f"{txt.name}: {problem}.")
+                failed = True
+                continue
+            if "texto" in found:
+                publish(txt, details, found)
+            else:
+                update(txt, details, found)
         except Exception as error:
-            print(f"{pdf.name}: não consegui publicar ({error}).")
+            print(f"{txt.name}: não consegui publicar ({error}).")
             failed = True
 
-    for txt in sorted(INBOX.glob("*.txt")):
-        if txt.name == TEMPLATE or txt.with_suffix(".pdf").exists():
-            continue  # o modelo, ou um ficheiro já tratado acima
-        try:
-            update(txt)
-        except Exception as error:
-            print(f"{txt.name}: não consegui atualizar ({error}).")
+    # PDFs e imagens que nenhum .txt indica.
+    for path in sorted(inbox_files()):
+        if path.suffix.lower() in PDF_EXT | IMAGE_EXT and path not in claimed:
+            print(f"{path.name}: não sei a que história pertence. Falta o ficheiro .txt da história, "
+                  f"ou o nome deste ficheiro não está nele.")
             failed = True
 
-    if not failed and not any(INBOX.glob("*.pdf")) and not any(
-            t for t in INBOX.glob("*.txt") if t.name != TEMPLATE):
+    if not failed and not stories:
         print("Não há histórias novas em novas-historias/.")
     return 1 if failed else 0
 
