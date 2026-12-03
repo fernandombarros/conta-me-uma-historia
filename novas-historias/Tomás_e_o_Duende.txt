@@ -1,0 +1,10 @@
+Título: Tomás e o Duende
+Idade: 4 a 9
+Frase: Uma lição em Fantália...
+Estado: rascunho
+Destaque: sim
+Texto: Tomás_e_o_Duende.pdf
+Capa: Logo.png
+Quiz: Quiz_Tomás.pdf
+Respostas: A, B, D, D, B, D, C, D, A, D
+Imagens: HI_Tomás.pdf
