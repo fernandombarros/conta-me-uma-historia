@@ -288,7 +288,7 @@ def publish(txt, details, found):
         raise ValueError('falta a linha "Frase:" no ficheiro .txt')
     age = parse_age(details.get("idade", ""))
     draft, featured = parse_flags(details)
-    draft = bool(draft)        # por omissão, publica-se
+    draft = False        # por omissão, publica-se
     featured = bool(featured)
 
     slug = slugify(title)
