@@ -1,0 +1,10 @@
+Título: Pacholinha e Toc Toc
+Idade: 4 a 9
+Frase: Vamos aprender com estes amigos...
+Estado: rascunho
+Destaque: sim
+Texto: Pacholinha_e_Toc_Toc.pdf
+Capa: Logo.png
+Quiz: Quiz_Pacholinha.pdf
+Respostas: B,A,D,C,B
+Imagens: HI_Pacholinha.pdf
