@@ -84,7 +84,7 @@ function renderHeader() {
   document.querySelector("[data-header]").outerHTML = `
     <header class="site-header">
       <div class="wrap">
-        <a class="brand" href="index.html">${APPLE}<span>Conta-me Uma História</span></a>
+        <a class="brand" href="index.html">${APPLE}<span style="position:relative;top:.15em">Conta-me Uma História</span></a>
         <button class="nav-toggle" aria-expanded="false" aria-controls="nav">Menu</button>
         <nav class="nav" id="nav">${links}</nav>
         <button class="theme-toggle" type="button"></button>
