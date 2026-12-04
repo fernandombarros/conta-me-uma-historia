@@ -1,0 +1,10 @@
+Título: A Outra História da Capuchinho Vermelho
+Idade: 4 a 9
+Frase: Outro final para a mesma história...
+Estado: rascunho
+Destaque: sim
+Texto: A_Outra_História_da_Capuchinho_Vermelho.pdf
+Capa: Logo.jpg
+Quiz: Quiz_Capuchinho.pdf
+Respostas: A,A,B,D,B,D,B,C
+Imagens: Hi_Capuchinho.pdf

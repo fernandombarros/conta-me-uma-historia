@@ -46,7 +46,8 @@ window.ILLUSTRATED = [
     text: PDF("de20dd48179343008104f4637b72f1f9"), quiz: PDF("b2e65296566c47558f0d1cb1b6a1f552"), pictures: PDF("cdb56f4c70a6492f807f5dfc2aa05b39") },
   { title: "Tomás e o Duende", book: "tomas-e-o-duende", blurb: "Uma lição em Fantália...", age: [4, 9], cover: "assets/books/tomas-e-o-duende/capa.jpg", quiz: "quiz.html?h=tomas-e-o-duende", quizPage: true, pictures: "assets/books/tomas-e-o-duende/imagens.pdf" },
   { title: "Os Guardiães", book: "os-guardiaes", blurb: "Os defensores da paz...", age: [7, 9], cover: "assets/books/os-guardiaes/capa.jpg", quiz: "quiz.html?h=os-guardiaes", quizPage: true, pictures: "assets/books/os-guardiaes/imagens.pdf" },
-  { title: "Pacholinha e Toc Toc", book: "pacholinha-e-toc-toc", featured: true, blurb: "Vamos aprender com estes amigos...", age: [4, 9], cover: "assets/books/pacholinha-e-toc-toc/capa.jpg", quiz: "quiz.html?h=pacholinha-e-toc-toc", quizPage: true, pictures: "assets/books/pacholinha-e-toc-toc/imagens.pdf" },
+  { title: "Pacholinha e Toc Toc", book: "pacholinha-e-toc-toc", blurb: "Vamos aprender com estes amigos...", age: [4, 9], cover: "assets/books/pacholinha-e-toc-toc/capa.jpg", quiz: "quiz.html?h=pacholinha-e-toc-toc", quizPage: true, pictures: "assets/books/pacholinha-e-toc-toc/imagens.pdf" },
+  { title: "A Outra História da Capuchinho Vermelho", book: "a-outra-historia-da-capuchinho-vermelho", featured: true, blurb: "Outro final para a mesma história...", age: [4, 9], cover: "assets/books/a-outra-historia-da-capuchinho-vermelho/capa.jpg", quiz: "quiz.html?h=a-outra-historia-da-capuchinho-vermelho", quizPage: true, pictures: "assets/books/a-outra-historia-da-capuchinho-vermelho/imagens.pdf" },
 ];
 
 // Histórias enviadas por amigos do Conta-me Uma História (abrem o PDF original).
