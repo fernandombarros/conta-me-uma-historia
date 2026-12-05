@@ -20,7 +20,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Young+Serif&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Baloo+2:wght@500;600;700;800&family=Patrick+Hand&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/style.css?v=6">
-  <link rel="stylesheet" href="assets/kids.css?v=7">
+  <link rel="stylesheet" href="assets/kids.css?v=8">
 </head>
 <body data-page="index">
   <div data-header></div>
@@ -70,7 +70,7 @@
         <div class="wrap">
           <div>
             <p class="eyebrow">História nova</p>
-            <h2 id="featured-title">Já leste <br>O Cavalinho Mágico?</h2>
+            <h2 id="featured-title"><span>Já leste</span> <br>O Cavalinho Mágico?</h2>
             <p id="featured-text">Um amigo muito especial… O João Gonçalo e o Cavalo Branco brincam todo o dia no campo, mas à noite, à janela, há uma surpresa à espera. Para leitores dos 4 aos 8 anos.</p>
             <div class="hero-actions">
               <a class="btn btn-primary" id="featured-read">Abrir o livro</a>
@@ -164,7 +164,7 @@
     const marked = PUBLISHED.find((s) => s.featured);
     const featured = marked || byBook("o-cavalinho-magico");
     if (marked) {
-      document.getElementById("featured-title").innerHTML = `Já leste <br>${marked.title}?`;
+      document.getElementById("featured-title").innerHTML = `<span>Já leste</span> <br>${marked.title}?`;
       document.getElementById("featured-text").textContent =
         `${marked.blurb} ${marked.age[0] === marked.age[1] ? `Para leitores dos ${marked.age[0]} anos.` : `Para leitores dos ${marked.age[0]} aos ${marked.age[1]} anos.`}`;
     }

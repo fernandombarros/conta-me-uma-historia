@@ -14,6 +14,7 @@ html[data-design="kids"] {
   --mustard: #ffc531;
   --night: #3b2f8f;
   --card: #fff;
+  --tab-bg: #fffdf0;
   --on-apple: #fff;
   --frame: #fff;
 
@@ -58,6 +59,7 @@ html[data-design="kids"][data-theme="dark"] {
   --mustard: #ffcf4a;
   --night: #0f1030;
   --card: #24265a;
+  --tab-bg: var(--card);
   --on-apple: #1a1b3d;
   --frame: #fff3d1;
 
@@ -231,7 +233,7 @@ html[data-design="kids"] {
     font-size: 17.5px;
     line-height: 1.35;
     color: var(--ink);
-    background: var(--card);
+    background: var(--tab-bg);
     border: 2px dashed var(--ink);
     border-radius: 6px;
     padding: 9px 16px;
@@ -308,9 +310,14 @@ html[data-design="kids"] {
   & .section-head p { color: var(--ink); }
   & .section-head h2 { font-size: clamp(36px, 4.6vw, 58px); }
 
-  /* ---------- Destaque: noite estrelada ---------- */
+  /* ---------- Destaque: noite estrelada (só pontos amarelos) ---------- */
 
-  & .featured { position: relative; background: var(--night) var(--stars); background: var(--stars), var(--night); color: #fff6dc; }
+  & .featured {
+    position: relative;
+    background: var(--night);
+    background: radial-gradient(circle, #ffd84d 2px, transparent 2.6px) 12px 18px / 96px 88px, var(--night);
+    color: #fff6dc;
+  }
   & .featured::before, & .featured::after {
     content: "";
     position: absolute;
@@ -325,6 +332,7 @@ html[data-design="kids"] {
   & .featured::before { top: -1px; transform: scaleY(-1); }
   & .featured::after { bottom: -1px; }
   & .featured h2 { font-size: clamp(42px, 5.6vw, 72px); line-height: 0.98; }
+  & .featured h2 span { color: var(--apple); }
   & .featured p { color: #e6e0ff; }
   & .featured img {
     border: 10px solid #fff;
@@ -344,7 +352,7 @@ html[data-design="kids"] {
   & .tabs button { font-family: var(--font-display); font-weight: 700; font-size: 18px; padding: 5px 20px 4px; }
   & .tabs button[aria-selected="true"] { background: var(--apple); color: var(--on-apple); }
   & .tab-panel {
-    background: var(--card);
+    background: var(--tab-bg);
     border: 3px dashed var(--ink);
     border-radius: var(--blob);
     padding: clamp(20px, 3vw, 34px) clamp(20px, 3.4vw, 40px) 14px;
@@ -391,7 +399,7 @@ html[data-design="kids"] {
 
   /* ---------- Enviar: um prado e um avião de papel ---------- */
 
-  & .participate { position: relative; background: var(--meadow); color: #fff; }
+  & .participate { position: relative; background: var(--grass); color: var(--ink); }
   & .participate::before {
     content: "";
     position: absolute;
@@ -413,10 +421,13 @@ html[data-design="kids"] {
     width: 250px;
     height: 150px;
     margin-top: -75px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 120' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M190 12 96 60l30 13 9 31 17-23 28 11Z' fill='%23fff' fill-opacity='.14'/%3E%3Cpath d='M190 12 126 73'/%3E%3Cpath d='M84 72C62 80 56 100 30 102S8 84 22 80s16 16-8 26' stroke-dasharray='1 9'/%3E%3C/svg%3E") center / contain no-repeat;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 120' fill='none' stroke='%2327254d' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M190 12 96 60l30 13 9 31 17-23 28 11Z' fill='%2327254d' fill-opacity='.14'/%3E%3Cpath d='M190 12 126 73'/%3E%3Cpath d='M84 72C62 80 56 100 30 102S8 84 22 80s16 16-8 26' stroke-dasharray='1 9'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  &[data-theme="dark"] .participate .wrap::after {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 120' fill='none' stroke='%23fff3d1' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M190 12 96 60l30 13 9 31 17-23 28 11Z' fill='%23fff3d1' fill-opacity='.14'/%3E%3Cpath d='M190 12 126 73'/%3E%3Cpath d='M84 72C62 80 56 100 30 102S8 84 22 80s16 16-8 26' stroke-dasharray='1 9'/%3E%3C/svg%3E");
   }
   @media (max-width: 1040px) { & .participate .wrap::after { display: none; } }
-  & .participate p { color: #e9f7ea; }
+  & .participate p { color: var(--ink); }
   & .mail-link {
     font-weight: 700;
     color: #27254d;
