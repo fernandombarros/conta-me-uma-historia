@@ -74,7 +74,7 @@
             <p id="featured-text">Um amigo muito especial… O João Gonçalo e o Cavalo Branco brincam todo o dia no campo, mas à noite, à janela, há uma surpresa à espera. Para leitores dos 4 aos 8 anos.</p>
             <div class="hero-actions">
               <a class="btn btn-primary" id="featured-read">Abrir o livro</a>
-              <a class="btn btn-ghost" id="featured-quiz">Consegues acertar?</a>
+              <a class="btn btn-ghost" id="featured-pictures" target="_blank" rel="noopener">Abrir em Imagens</a>
             </div>
           </div>
           <img id="featured-img" alt="Ilustração de O Cavalinho Mágico">
@@ -171,9 +171,10 @@
     document.getElementById("featured-img").src = IMG(featured.cover, 800, 600);
     document.getElementById("featured-img").alt = `Ilustração de ${featured.title}`;
     document.getElementById("featured-read").href = `livro.html?h=${featured.book}`;
-    const featuredQuiz = quizHref(featured);
-    document.getElementById("featured-quiz").hidden = !featuredQuiz;
-    if (featuredQuiz) document.getElementById("featured-quiz").href = featuredQuiz;
+    const featuredPictures = featured.pictures;
+    const picturesBtn = document.getElementById("featured-pictures");
+    picturesBtn.hidden = !featuredPictures;
+    if (featuredPictures) picturesBtn.href = featuredPictures;
 
     // Separadores
     const tabs = document.querySelectorAll('[role="tab"]');

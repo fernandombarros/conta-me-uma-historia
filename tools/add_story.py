@@ -30,10 +30,9 @@ Para cada história nova, o script:
   6. cria o EPUB e o PDF para descarregar (tools/export_books.py);
   7. move os ficheiros para novas-historias/feitas/.
 
-Se uma história falhar, o script desfaz o que já tinha feito por ela e
-continua com as outras. Termina com erro se alguma falhou.
-
-Uso: python3 tools/add_story.py
+Modos especiais:
+  python3 tools/add_story.py --teste   (pré-visualiza em /previa/ sem mexer em assets/data.js nem mover ficheiros)
+  python3 tools/add_story.py --limpar  (remove os ficheiros temporários criados pelo --teste)
 """
 
 import json
@@ -54,6 +53,7 @@ ROOT = Path(__file__).resolve().parent.parent
 INBOX = ROOT / "novas-historias"
 DONE = INBOX / "feitas"
 DATA = ROOT / "assets" / "data.js"
+TEST_FILE = ROOT / "previa" / "rascunho.js"
 TEMPLATE = "modelo.txt"  # o modelo que o autor copia; não é uma história
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp"}
 PDF_EXT = {".pdf"}
@@ -132,13 +132,18 @@ def inbox_files():
     return [p for p in INBOX.iterdir() if p.is_file()]
 
 
-def find_file(name, files):
+def find_file(name, files, kinds=None):
     """Procura na pasta o ficheiro indicado, sem ligar a maiúsculas nem a acentos.
-    Aceita também o nome sem a extensão (o Windows costuma escondê-la)."""
+    Aceita também o nome sem a extensão (o Windows costuma escondê-la)
+    e, nas imagens, qualquer extensão aceite (.png, .jpg, .jpeg, .webp)."""
     wanted = normalise(name)
     found = [p for p in files if normalise(p.name) == wanted]
     if not found:
-        found = [p for p in files if normalise(p.stem) == wanted]
+        candidates = [p for p in files if not kinds or p.suffix.lower() in kinds]
+        found = [p for p in candidates if normalise(p.stem) == wanted]
+        if not found and kinds and Path(name).suffix.lower() in kinds:
+            stem = normalise(Path(name).stem)
+            found = [p for p in candidates if normalise(p.stem) == stem]
     if len(found) > 1:
         raise ValueError(f'há mais do que um ficheiro com o nome "{name}"')
     return found[0] if found else None
@@ -160,11 +165,11 @@ def resolve(txt, details):
         try:
             if not name:
                 if key == "texto":  # sem a linha "Texto:", o PDF do texto tem o mesmo nome que o .txt
-                    path = find_file(txt.stem + ".pdf", files)
+                    path = find_file(txt.stem + ".pdf", files, kinds)
                     if path:
                         found[key] = path
                 continue
-            path = find_file(name, files)
+            path = find_file(name, files, kinds)
         except ValueError as error:
             problems.append(str(error))
             continue
@@ -214,7 +219,7 @@ def unfeature_all():
 
 
 def set_flags(slug, draft=None, featured=None):
-    """Muda o rascunho e o destaque de uma história que já existe. None = não mexer."""
+    """Muda o rascunho e o destaque de uma história que já está no site."""
     lines = DATA.read_text(encoding="utf-8").split("\n")
     found = [i for i, line in enumerate(lines) if f'book: "{slug}", ' in line]
     if len(found) != 1:
@@ -259,6 +264,57 @@ def make_capa(slug, image):
     img.save(book_dir / "capa.jpg", "JPEG", quality=85, optimize=True, progressive=True)
 
 
+# ---------- Rascunho temporário (--teste / --limpar) ----------
+
+def read_test_slugs():
+    if not TEST_FILE.exists():
+        return []
+    lines = TEST_FILE.read_text(encoding="utf-8").splitlines()
+    if lines and lines[0].startswith("// TEST_SLUGS:"):
+        return json.loads(lines[0].split(":", 1)[1].strip())
+    return []
+
+
+def cleanup_test():
+    """Remove os ficheiros temporários gerados pelo modo --teste, sem tocar em histórias já publicadas."""
+    slugs = read_test_slugs()
+    data_text = DATA.read_text(encoding="utf-8") if DATA.exists() else ""
+    removed = []
+    for slug in slugs:
+        if f'book: "{slug}"' in data_text:
+            continue
+        (export_books.BOOKS / f"{slug}.js").unlink(missing_ok=True)
+        (export_books.BOOKS / f"{slug}.quiz.js").unlink(missing_ok=True)
+        shutil.rmtree(export_books.BOOKS / slug, ignore_errors=True)
+        for ext in ("epub", "pdf"):
+            (export_books.OUT / f"{slug}.{ext}").unlink(missing_ok=True)
+        removed.append(slug)
+    TEST_FILE.unlink(missing_ok=True)
+    return removed
+
+
+def write_test_file(entries):
+    slugs = [slug for slug, _ in entries]
+    lines = [
+        f"// TEST_SLUGS: {json.dumps(slugs)}",
+        "// Ficheiro temporário de teste gerado por tools/add_story.py --teste.",
+        "(function () {",
+        "  const extras = [",
+        *[f"  {entry}" for _, entry in entries],
+        "  ];",
+        "  if (extras.some((e) => e.featured)) {",
+        '    window.ILLUSTRATED.forEach((s) => { delete s.featured; });',
+        "  }",
+        "  const slugs = new Set(extras.map((e) => e.book));",
+        "  window.ILLUSTRATED = window.ILLUSTRATED.filter((s) => !slugs.has(s.book)).concat(extras);",
+        "  window.PUBLISHED = window.ILLUSTRATED.filter((s) => window.PREVIEW || !s.draft);",
+        "})();",
+        "",
+    ]
+    TEST_FILE.parent.mkdir(parents=True, exist_ok=True)
+    TEST_FILE.write_text("\n".join(lines), encoding="utf-8")
+
+
 # ---------- Publicar ----------
 
 def undo(slug, data_before):
@@ -277,7 +333,7 @@ def move_done(*files):
         shutil.move(str(f), DONE / f.name)
 
 
-def publish(txt, details, found):
+def publish(txt, details, found, test=False):
     title = details.get("titulo", "")
     if not title:
         raise ValueError('falta a linha "Título:" no ficheiro .txt')
@@ -288,7 +344,7 @@ def publish(txt, details, found):
         raise ValueError('falta a linha "Frase:" no ficheiro .txt')
     age = parse_age(details.get("idade", ""))
     draft, featured = parse_flags(details)
-    draft = False        # por omissão, publica-se
+    draft = True if test else bool(draft)
     featured = bool(featured)
 
     slug = slugify(title)
@@ -302,7 +358,7 @@ def publish(txt, details, found):
     elif details.get("respostas"):
         print('Atenção: há uma linha "Respostas:" mas não há "Quiz:". Ignorei as respostas.')
 
-    print(f"A publicar '{title}' ({slug})...")
+    print(f"A {'testar' if test else 'publicar'} '{title}' ({slug})...")
     data_before = DATA.read_text(encoding="utf-8")
     try:
         pdf_to_book.main(str(found["texto"]), slug, title)
@@ -311,19 +367,27 @@ def publish(txt, details, found):
             pdf_to_quiz.save(quiz)
         if found.get("imagens"):
             shutil.copy(found["imagens"], export_books.BOOKS / slug / "imagens.pdf")
-        if featured:
-            unfeature_all()
-        add_entry(story_entry(title, slug, blurb, age, draft, featured,
-                              quiz=bool(quiz), pictures=bool(found.get("imagens"))), slug)
+        entry = story_entry(title, slug, blurb, age, draft, featured,
+                            quiz=bool(quiz), pictures=bool(found.get("imagens")))
+        if not test:
+            if featured:
+                unfeature_all()
+            add_entry(entry, slug)
         export_books.main([slug])
     except Exception:
         undo(slug, data_before)
         raise
 
-    move_done(txt, *found.values())
     extras = [x for x, ok in (("quiz", quiz), ("história em imagens", found.get("imagens"))) if ok]
+    if test:
+        print(f"'{title}' pronta para pré-visualização em /previa/"
+              f"{' (com ' + ' e '.join(extras) + ')' if extras else ''}.")
+        return slug, entry
+
+    move_done(txt, *found.values())
     print(f"'{title}' publicada{' como rascunho' if draft else ''}"
           f"{' (com ' + ' e '.join(extras) + ')' if extras else ''}.")
+    return None
 
 
 def update(txt, details, found):
@@ -352,8 +416,21 @@ def update(txt, details, found):
 
 
 def main():
+    args = set(sys.argv[1:])
+    if "--limpar" in args:
+        removed = cleanup_test()
+        if removed:
+            print(f"Limpei o teste anterior: {', '.join(removed)}.")
+        else:
+            print("Não havia nenhum teste temporário para limpar.")
+        return 0
+
+    test = "--teste" in args
+    cleanup_test()
+
     failed = False
     claimed = set()   # ficheiros que pertencem a alguma história
+    test_entries = []
     stories = [t for t in sorted(INBOX.glob("*.txt")) if normalise(t.name) != TEMPLATE]
 
     for txt in stories:
@@ -367,12 +444,19 @@ def main():
                 failed = True
                 continue
             if "texto" in found:
-                publish(txt, details, found)
+                res = publish(txt, details, found, test=test)
+                if res:
+                    test_entries.append(res)
+            elif test:
+                print(f"{txt.name}: modo de teste ignorou alteração de história já publicada.")
             else:
                 update(txt, details, found)
         except Exception as error:
-            print(f"{txt.name}: não consegui publicar ({error}).")
+            print(f"{txt.name}: não consegui {'testar' if test else 'publicar'} ({error}).")
             failed = True
+
+    if test and test_entries:
+        write_test_file(test_entries)
 
     # PDFs e imagens que nenhum .txt indica.
     for path in sorted(inbox_files()):

@@ -92,3 +92,8 @@ window.quizTarget = (s) => s.quizPage ? "" : ' target="_blank" rel="noopener"';
 // `featured: true` = história em destaque na página inicial (só uma de cada vez).
 window.PREVIEW = new URLSearchParams(location.search).has("previa");
 window.PUBLISHED = ILLUSTRATED.filter((s) => PREVIEW || !s.draft);
+
+if ((location.hostname === "localhost" || location.hostname === "127.0.0.1") && document.currentScript) {
+  const testSrc = new URL("../previa/rascunho.js?v=" + Date.now(), document.currentScript.src).href;
+  document.write(`<script src="${testSrc}"><\/script>`);
+}
