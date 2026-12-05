@@ -89,7 +89,7 @@
       </div>` : "";
 
     illustratedEl.innerHTML = PUBLISHED.map((s, i) => `
-      <article class="story" data-i="${i}">
+      <article class="story" data-i="${i}" data-book="${s.book}">
         <figure>
           <a ${readLink(s)} tabindex="-1">
             <img src="${IMG(s.cover)}" alt="" loading="lazy">
@@ -115,6 +115,15 @@
           <span class="go" aria-hidden="true">↗</span>
         </a>
       </li>`).join("");
+const targetBook = decodeURIComponent(location.hash.slice(1));
+    if (targetBook) {
+      const card = [...illustratedEl.children].find((el) => el.dataset.book === targetBook);
+      if (card) {
+        requestAnimationFrame(() => {
+          card.scrollIntoView({ behavior: "instant", block: "center" });
+        });
+      }
+    }
 
     // Um menu de cada vez; fecha ao clicar fora, ao escolher um ficheiro ou com Esc.
     function closeMenus(except) {

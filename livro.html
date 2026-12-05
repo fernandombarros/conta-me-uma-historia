@@ -428,6 +428,7 @@
     const APPLE = `<img src="assets/apple-logo.png" alt="">`;
 
     const slug = new URLSearchParams(location.search).get("h") || "a-velha-mansao";
+    document.querySelector(".reader-bar > a").href = `ler.html#${encodeURIComponent(slug)}`;
     const escape = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
     function loadBook() {
