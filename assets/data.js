@@ -87,6 +87,9 @@ window.IMG = IMG;
 // Link do "Consegues acertar?": a página interativa se existir, senão o PDF.
 window.quizHref = (s) => s.quizPage ? `quiz.html?h=${s.book}` : s.quiz;
 window.quizTarget = (s) => s.quizPage ? "" : ' target="_blank" rel="noopener"';
+// Link do "Em imagens": a galeria de imagens se existir livro em assets/books/, senão o PDF.
+window.picturesHref = (s) => s.book ? `imagens.html?h=${s.book}` : s.pictures;
+window.picturesTarget = (s) => s.book ? "" : ' target="_blank" rel="noopener"';
 
 // Rascunhos (`draft: true`) só aparecem na pré-visualização: as páginas com ?previa=1 (ver /previa/).
 // `featured: true` = história em destaque na página inicial (só uma de cada vez).

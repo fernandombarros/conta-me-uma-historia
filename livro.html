@@ -418,7 +418,7 @@
   <div class="measure" id="measure"></div>
   <div class="note-pop" id="note-pop" role="dialog" aria-live="polite" hidden></div>
 
-  <script src="assets/data.js?v=5"></script>
+  <script src="assets/data.js?v=6"></script>
   <script src="assets/design.js?v=1"></script>
   <script>
     // Tamanho da página (em px antes de escalar). No telemóvel usa-se uma página mais estreita.
@@ -554,7 +554,7 @@
 
       const links = [];
       if (meta && meta.quiz) links.push(`<a class="primary" href="${quizHref(meta)}"${quizTarget(meta)}>Consegues acertar?</a>`);
-      if (meta && meta.pictures) links.push(`<a href="${meta.pictures}" target="_blank" rel="noopener">A história em imagens</a>`);
+      if (meta && meta.pictures) links.push(`<a href="${picturesHref(meta)}"${picturesTarget(meta)}>A história em imagens</a>`);
       links.push(`<a${links.length ? "" : ' class="primary"'} href="ler.html">Escolher outra história</a>`);
 
       const all = [

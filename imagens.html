@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Em imagens · Conta-me Uma História</title>
+  <link rel="icon" href="assets/favicon.png" type="image/png" sizes="96x96">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <script>
+    // Design antigo ou novo (kids.css), escolhido no botão de design; por omissão, o novo.
+    try { var desenho = localStorage.getItem("design"); } catch (e) {}
+    document.documentElement.dataset.design = desenho || "kids";
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Young+Serif&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Baloo+2:wght@500;600;700;800&family=Patrick+Hand&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css?v=6">
+  <link rel="stylesheet" href="assets/kids.css?v=7">
+  <style>
+    :root {
+      --table: #2a2521;
+    }
+
+    html, body { height: 100%; }
+
+    body {
+      background: radial-gradient(ellipse at 50% 40%, #3a332d 0%, var(--table) 70%);
+      color: #efe6d6;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ---------- Barra superior (idêntica a livro.html) ---------- */
+
+    .reader-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 20px;
+      font-size: 14px;
+      flex: none;
+    }
+
+    .reader-bar a {
+      color: inherit;
+      text-decoration: none;
+      font-weight: 500;
+      opacity: 0.85;
+      white-space: nowrap;
+      min-width: 90px;
+    }
+    .reader-bar a:hover { opacity: 1; }
+
+    .reader-bar .title {
+      font-family: var(--font-display);
+      font-size: 17px;
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .reader-bar .side-r {
+      min-width: 90px;
+    }
+
+    @media (max-width: 600px) {
+      .reader-bar a { min-width: 0; }
+      .reader-bar .side-r { display: none; }
+    }
+
+    /* ---------- Área das imagens e setas ---------- */
+
+    .viewer {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 76px 1fr 76px;
+      grid-template-rows: 1fr auto;
+      grid-template-areas:
+        "prev stage next"
+        "foot foot foot";
+      align-items: center;
+      gap: 14px 16px;
+      padding: 6px 20px 22px;
+    }
+
+    .stage {
+      grid-area: stage;
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .stage-inner {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .slide-img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 10px;
+      box-shadow: 0 26px 56px -18px rgba(0, 0, 0, 0.72);
+      transition: opacity 0.2s ease;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .slide-img.is-fading {
+      opacity: 0;
+    }
+
+    .loading {
+      font-family: var(--font-display);
+      font-size: 20px;
+      opacity: 0.75;
+      text-align: center;
+      padding: 0 16px;
+    }
+
+    /* ---------- Setas ---------- */
+
+    .turn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(239, 230, 214, 0.5);
+      background: rgba(42, 37, 33, 0.45);
+      color: #efe6d6;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      justify-self: center;
+      transition: background 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+    }
+    .turn:hover:not(:disabled) {
+      background: #efe6d6;
+      color: var(--table);
+    }
+    .turn:disabled {
+      opacity: 0.25;
+      cursor: default;
+    }
+
+    #prev { grid-area: prev; }
+    #next { grid-area: next; }
+
+    /* ---------- Indicador de progresso ---------- */
+
+    .viewer-foot {
+      grid-area: foot;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .counter {
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+      opacity: 0.85;
+      letter-spacing: 0.01em;
+    }
+
+    .progress {
+      width: min(320px, 56vw);
+      height: 3px;
+      background: rgba(239, 230, 214, 0.2);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .progress span {
+      display: block;
+      height: 100%;
+      background: var(--mustard);
+      width: 0;
+      transition: width 0.3s ease;
+    }
+
+    /* Telemóvel: imagem a toda a largura e setas em baixo ao lado do indicador */
+    @media (max-width: 720px) {
+      .viewer {
+        grid-template-columns: auto 1fr auto;
+        grid-template-rows: 1fr auto;
+        grid-template-areas:
+          "stage stage stage"
+          "prev foot next";
+        gap: 14px 12px;
+        padding: 4px 14px 18px;
+      }
+
+      .turn {
+        width: 44px;
+        height: 44px;
+        font-size: 18px;
+      }
+
+      .progress {
+        width: min(220px, 48vw);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .slide-img, .progress span { transition: none !important; }
+    }
+  </style>
+</head>
+<body data-page="imagens">
+  <header class="reader-bar">
+    <a href="ler.html" id="back-link">← Histórias</a>
+    <span class="title" id="bar-title"></span>
+    <div class="side-r" aria-hidden="true"></div>
+  </header>
+
+  <div class="viewer">
+    <button class="turn" id="prev" type="button" aria-label="Imagem anterior" disabled>←</button>
+
+    <div class="stage" id="stage">
+      <div class="stage-inner">
+        <p class="loading" id="loading">A carregar as imagens…</p>
+        <img class="slide-img" id="slide-img" alt="" hidden>
+      </div>
+    </div>
+
+    <button class="turn" id="next" type="button" aria-label="Imagem seguinte" disabled>→</button>
+
+    <div class="viewer-foot" id="viewer-foot" hidden>
+      <span class="counter" id="counter" aria-live="polite"></span>
+      <div class="progress" aria-hidden="true"><span id="progress"></span></div>
+    </div>
+  </div>
+
+  <script src="assets/data.js?v=6"></script>
+  <script src="assets/design.js?v=1"></script>
+  <script>
+    const slug = new URLSearchParams(location.search).get("h") || "a-velha-mansao";
+    document.getElementById("back-link").href = `ler.html#${encodeURIComponent(slug)}`;
+
+    const $ = (id) => document.getElementById(id);
+    const imgEl = $("slide-img");
+    const prevBtn = $("prev");
+    const nextBtn = $("next");
+    const counterEl = $("counter");
+    const progressEl = $("progress");
+
+    let images = [];
+    let title = "";
+    let idx = 0;
+
+    function loadPictures() {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = `assets/books/${encodeURIComponent(slug)}.imagens.js`;
+        s.onload = () => (window.PICTURES ? resolve(window.PICTURES) : reject(new Error("Imagens inválidas")));
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+    function preload(i) {
+      if (i >= 0 && i < images.length) {
+        const pre = new Image();
+        pre.src = images[i];
+      }
+    }
+
+    function show(newIdx, immediate = false) {
+      if (!images.length) return;
+      idx = Math.max(0, Math.min(images.length - 1, newIdx));
+
+      const total = images.length;
+      counterEl.textContent = `Página ${idx + 1} de ${total}`;
+      progressEl.style.width = `${((idx + 1) / total) * 100}%`;
+      prevBtn.disabled = idx === 0;
+      nextBtn.disabled = idx === total - 1;
+
+      const src = images[idx];
+      const alt = `${title} — Página ${idx + 1} de ${total}`;
+
+      const applySrc = () => {
+        imgEl.alt = alt;
+        imgEl.src = src;
+        if (imgEl.complete) {
+          imgEl.classList.remove("is-fading");
+        } else {
+          imgEl.onload = () => imgEl.classList.remove("is-fading");
+          imgEl.onerror = () => imgEl.classList.remove("is-fading");
+        }
+      };
+
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (immediate || reduce) {
+        applySrc();
+      } else {
+        imgEl.classList.add("is-fading");
+        setTimeout(applySrc, 110);
+      }
+
+      preload(idx + 1);
+      preload(idx - 1);
+    }
+
+    function step(dir) {
+      const target = idx + dir;
+      if (target >= 0 && target < images.length) show(target);
+    }
+
+    // Navegação por botões, teclado e deslizar no ecrã tátil.
+    prevBtn.addEventListener("click", () => step(-1));
+    nextBtn.addEventListener("click", () => step(1));
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); step(1); }
+      if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
+      if (e.key === "Home") { e.preventDefault(); show(0); }
+      if (e.key === "End") { e.preventDefault(); show(images.length - 1); }
+    });
+
+    let touchX = null;
+    $("stage").addEventListener("touchstart", (e) => (touchX = e.touches[0].clientX), { passive: true });
+    $("stage").addEventListener("touchend", (e) => {
+      if (touchX === null) return;
+      const dx = e.changedTouches[0].clientX - touchX;
+      if (Math.abs(dx) > 40) step(dx < 0 ? 1 : -1);
+      touchX = null;
+    });
+
+    (async () => {
+      try {
+        const data = await loadPictures();
+        title = data.title || "";
+        document.title = `${title} (Em imagens) · Conta-me Uma História`;
+        $("bar-title").textContent = title;
+
+        images = data.images || [];
+
+        if (!images.length) {
+          $("loading").textContent = "Esta história ainda não tem imagens disponíveis.";
+          return;
+        }
+
+        $("loading").remove();
+        imgEl.hidden = false;
+        $("viewer-foot").hidden = false;
+        show(0, true);
+      } catch (err) {
+        $("loading").textContent = "Não foi possível abrir as imagens desta história.";
+      }
+    })();
+  </script>
+</body>
+</html>

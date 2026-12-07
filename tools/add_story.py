@@ -25,7 +25,7 @@ Para cada história nova, o script:
   1. cria o livro para o leitor do site (tools/pdf_to_book.py);
   2. guarda a capa (assets/books/<slug>/capa.jpg);
   3. se houver quiz, cria as perguntas com as respostas certas (tools/pdf_to_quiz.py);
-  4. se houver história em imagens, guarda o PDF (assets/books/<slug>/imagens.pdf);
+  4. se houver história em imagens, guarda o PDF (assets/books/<slug>/imagens.pdf) e extrai as imagens (tools/pdf_to_imagens.py);
   5. acrescenta a história à lista de assets/data.js;
   6. cria o EPUB e o PDF para descarregar (tools/export_books.py);
   7. move os ficheiros para novas-historias/feitas/.
@@ -45,9 +45,10 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import export_books  # noqa: E402
-import pdf_to_book   # noqa: E402
-import pdf_to_quiz   # noqa: E402
+import export_books    # noqa: E402
+import pdf_to_book     # noqa: E402
+import pdf_to_imagens  # noqa: E402
+import pdf_to_quiz     # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 INBOX = ROOT / "novas-historias"
@@ -285,6 +286,7 @@ def cleanup_test():
             continue
         (export_books.BOOKS / f"{slug}.js").unlink(missing_ok=True)
         (export_books.BOOKS / f"{slug}.quiz.js").unlink(missing_ok=True)
+        (export_books.BOOKS / f"{slug}.imagens.js").unlink(missing_ok=True)
         shutil.rmtree(export_books.BOOKS / slug, ignore_errors=True)
         for ext in ("epub", "pdf"):
             (export_books.OUT / f"{slug}.{ext}").unlink(missing_ok=True)
@@ -322,6 +324,7 @@ def undo(slug, data_before):
     DATA.write_text(data_before, encoding="utf-8")
     (export_books.BOOKS / f"{slug}.js").unlink(missing_ok=True)
     (export_books.BOOKS / f"{slug}.quiz.js").unlink(missing_ok=True)
+    (export_books.BOOKS / f"{slug}.imagens.js").unlink(missing_ok=True)
     shutil.rmtree(export_books.BOOKS / slug, ignore_errors=True)
     for ext in ("epub", "pdf"):
         (export_books.OUT / f"{slug}.{ext}").unlink(missing_ok=True)
@@ -367,6 +370,7 @@ def publish(txt, details, found, test=False):
             pdf_to_quiz.save(quiz)
         if found.get("imagens"):
             shutil.copy(found["imagens"], export_books.BOOKS / slug / "imagens.pdf")
+            pdf_to_imagens.main(str(found["imagens"]), slug, title)
         entry = story_entry(title, slug, blurb, age, draft, featured,
                             quiz=bool(quiz), pictures=bool(found.get("imagens")))
         if not test:

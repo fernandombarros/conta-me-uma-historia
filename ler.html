@@ -62,8 +62,8 @@
 
   <div data-footer></div>
 
-  <script src="assets/data.js?v=5"></script>
-  <script src="assets/site.js?v=5"></script>
+  <script src="assets/data.js?v=6"></script>
+  <script src="assets/site.js?v=6"></script>
   <script src="assets/design.js?v=1"></script>
   <script>
     const ageLabel = ([a, b]) => a === b ? `${a} anos` : `${a}–${b} anos`;
@@ -101,7 +101,7 @@
         <div class="story-links">
           <a ${readLink(s)}>Ler</a>
           ${s.quizPage || s.quiz ? `<a href="${quizHref(s)}"${quizTarget(s)}>Consegues acertar?</a>` : ""}
-          ${s.pictures ? `<a href="${s.pictures}" target="_blank" rel="noopener">Em imagens</a>` : ""}
+          ${s.pictures ? `<a href="${picturesHref(s)}"${picturesTarget(s)}>Em imagens</a>` : ""}
         </div>
         ${downloadMenu(s)}
       </article>`).join("");
