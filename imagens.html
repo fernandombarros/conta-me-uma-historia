@@ -7,6 +7,9 @@
   <link rel="icon" href="assets/favicon.png" type="image/png" sizes="96x96">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <script>
+    // Tema antes de desenhar a página, para não piscar: o escolhido no botão ou, se nenhum, o do sistema.
+    try { var tema = localStorage.getItem("tema"); } catch (e) {}
+    document.documentElement.dataset.theme = tema || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     // Design antigo ou novo (kids.css), escolhido no botão de design; por omissão, o novo.
     try { var desenho = localStorage.getItem("design"); } catch (e) {}
     document.documentElement.dataset.design = desenho || "kids";
@@ -16,23 +19,20 @@
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Young+Serif&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Baloo+2:wght@500;600;700;800&family=Patrick+Hand&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/style.css?v=6">
-  <link rel="stylesheet" href="assets/kids.css?v=7">
+  <link rel="stylesheet" href="assets/kids.css?v=9">
   <style>
-    :root {
-      --table: #2a2521;
-    }
-
     html, body { height: 100%; }
 
+    /* Mantém o fundo com pontinhos vindo de kids.css (background-image/background-size) */
     body {
-      background: radial-gradient(ellipse at 50% 40%, #3a332d 0%, var(--table) 70%);
-      color: #efe6d6;
+      background-color: var(--paper);
+      color: var(--ink);
       overflow: hidden;
       display: flex;
       flex-direction: column;
     }
 
-    /* ---------- Barra superior (idêntica a livro.html) ---------- */
+    /* ---------- Barra superior ---------- */
 
     .reader-bar {
       display: flex;
@@ -44,11 +44,15 @@
       flex: none;
     }
 
+    html[data-design] body[data-page="imagens"] .reader-bar {
+      background: transparent;
+    }
+
     .reader-bar a {
-      color: inherit;
+      color: var(--ink);
       text-decoration: none;
       font-weight: 500;
-      opacity: 0.85;
+      opacity: 0.9;
       white-space: nowrap;
       min-width: 90px;
     }
@@ -57,6 +61,7 @@
     .reader-bar .title {
       font-family: var(--font-display);
       font-size: 17px;
+      color: var(--ink);
       text-align: center;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -112,7 +117,7 @@
       height: auto;
       object-fit: contain;
       border-radius: 10px;
-      box-shadow: 0 26px 56px -18px rgba(0, 0, 0, 0.72);
+      box-shadow: 0 18px 40px -16px rgba(39, 37, 77, 0.28);
       transition: opacity 0.2s ease;
       user-select: none;
       -webkit-user-drag: none;
@@ -125,6 +130,7 @@
     .loading {
       font-family: var(--font-display);
       font-size: 20px;
+      color: var(--ink);
       opacity: 0.75;
       text-align: center;
       padding: 0 16px;
@@ -136,9 +142,9 @@
       width: 48px;
       height: 48px;
       border-radius: 50%;
-      border: 1.5px solid rgba(239, 230, 214, 0.5);
-      background: rgba(42, 37, 33, 0.45);
-      color: #efe6d6;
+      border: 1.5px solid var(--ink);
+      background: transparent;
+      color: var(--ink);
       font-size: 20px;
       line-height: 1;
       cursor: pointer;
@@ -148,8 +154,8 @@
       transition: background 0.15s ease, color 0.15s ease, opacity 0.15s ease;
     }
     .turn:hover:not(:disabled) {
-      background: #efe6d6;
-      color: var(--table);
+      background: var(--ink);
+      color: var(--paper);
     }
     .turn:disabled {
       opacity: 0.25;
@@ -171,25 +177,35 @@
 
     .counter {
       font-size: 14px;
+      font-weight: 600;
       font-variant-numeric: tabular-nums;
+      color: var(--ink);
       opacity: 0.85;
       letter-spacing: 0.01em;
     }
 
     .progress {
       width: min(320px, 56vw);
-      height: 3px;
-      background: rgba(239, 230, 214, 0.2);
-      border-radius: 2px;
+      height: 6px;
+      background: var(--line);
+      border-radius: 4px;
       overflow: hidden;
     }
 
     .progress span {
       display: block;
       height: 100%;
-      background: var(--mustard);
+      background: var(--apple);
       width: 0;
+      border-radius: 4px;
       transition: width 0.3s ease;
+    }
+
+    html[data-design] body[data-page="imagens"] .progress {
+      background: var(--line);
+    }
+    html[data-design] body[data-page="imagens"] .progress span {
+      background: var(--apple);
     }
 
     /* Telemóvel: imagem a toda a largura e setas em baixo ao lado do indicador */
@@ -271,6 +287,7 @@
         document.head.appendChild(s);
       });
     }
+
     function preload(i) {
       if (i >= 0 && i < images.length) {
         const pre = new Image();

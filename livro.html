@@ -268,7 +268,10 @@
       font-size: 15px;
       line-height: 1.45;
       box-shadow: 0 12px 30px -8px rgba(0,0,0,0.5);
+      opacity: 1;
+      transition: opacity 0.5s ease;
     }
+    .note-pop.fading { opacity: 0; pointer-events: none; }
     .note-pop b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 17px; color: var(--apple); margin-bottom: 2px; }
     .note-pop[hidden] { display: none; }
 
@@ -378,7 +381,7 @@
     .loading { font-family: var(--font-display); font-size: 20px; opacity: 0.7; }
 
     @media (prefers-reduced-motion: reduce) {
-      .leaf { transition: none !important; }
+      .leaf, .note-pop { transition: none !important; }
     }
   </style>
 </head>
@@ -724,26 +727,71 @@
       if (e.key === "ArrowLeft") turn(-1);
     });
     // Notas: tocar no número mostra a explicação, sem virar a página.
+    // Fecha ao clicar/tocar em qualquer parte da página, ou sozinha após 5 segundos com fade out.
     const pop = $("note-pop");
+    let noteTimer = null;
+    let fadeTimer = null;
+
+    function hideNote(fade = false) {
+      clearTimeout(noteTimer);
+      clearTimeout(fadeTimer);
+      noteTimer = null;
+      fadeTimer = null;
+      if (pop.hidden) return;
+
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!fade || reduce) {
+        pop.classList.remove("fading");
+        pop.hidden = true;
+        return;
+      }
+
+      pop.classList.add("fading");
+      fadeTimer = setTimeout(() => {
+        pop.hidden = true;
+        pop.classList.remove("fading");
+        fadeTimer = null;
+      }, 500);
+    }
+
     function showNote(sup) {
       const note = (book.notes || []).find((n) => String(n.n) === sup.dataset.n);
       if (!note) return;
+      clearTimeout(noteTimer);
+      clearTimeout(fadeTimer);
+      pop.classList.remove("fading");
       pop.innerHTML = `<b>${escape(note.word)}</b>${escape(note.text)}`;
       pop.hidden = false;
+
       const r = sup.getBoundingClientRect();
       const w = pop.offsetWidth, h = pop.offsetHeight;
       const x = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2));
       const y = r.top - h - 10 > 8 ? r.top - h - 10 : r.bottom + 10;
       pop.style.left = `${x}px`;
       pop.style.top = `${y}px`;
+
+      noteTimer = setTimeout(() => hideNote(true), 5000);
     }
-    const hideNote = () => (pop.hidden = true);
+
     document.addEventListener("click", (e) => {
       const sup = e.target.closest("sup.fn");
-      if (sup) { e.stopPropagation(); showNote(sup); }
-      else if (!e.target.closest("#note-pop")) hideNote();
+      if (sup) {
+        e.stopPropagation();
+        showNote(sup);
+        return;
+      }
+      if (!pop.hidden && !pop.classList.contains("fading")) {
+        hideNote();
+        // Se o toque não foi num botão ou link (ex.: na caixa da nota, no fundo ou na página),
+        // evita virar a página do livro por engano.
+        if (!e.target.closest("a, button")) e.stopPropagation();
+      }
     }, true);
-    addEventListener("resize", hideNote);
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !pop.hidden) hideNote();
+    });
+    addEventListener("resize", () => hideNote());
 
     const ignoreClick = (e) => e.target.closest("a, sup.fn");
     left.addEventListener("click", (e) => { if (!ignoreClick(e)) turn(-1); });
