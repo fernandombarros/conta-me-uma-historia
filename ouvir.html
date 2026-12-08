@@ -47,7 +47,9 @@
   <script>
     // A lista usa o leitor partilhado (Player, em site.js), que continua a tocar ao mudar de página.
     const list = document.getElementById("tracks");
-    list.innerHTML = AUDIO.map((a, i) => `
+    const sorted = AUDIO.map((a, i) => ({ a, i }))
+      .sort((x, y) => x.a.title.localeCompare(y.a.title, "pt", { sensitivity: "base" }));
+    list.innerHTML = sorted.map(({ a, i }) => `
       <li class="track" data-i="${i}">
         <button class="play" aria-label="Ouvir ${a.title}">${ICONS.play}</button>
         <span class="t">${a.title}${a.note ? `<small>${a.note}</small>` : ""}</span>

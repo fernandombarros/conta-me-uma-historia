@@ -688,13 +688,14 @@ p { margin: 0 0 1em; }
 .tracks { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--ink); }
 .track {
   display: grid;
-  grid-template-columns: 48px 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, max-content) minmax(max-content, 1fr);
   gap: 20px;
   align-items: center;
   padding: 16px 0;
   border-bottom: 1px solid var(--line);
 }
 .track .play {
+  grid-column: 2;
   width: 48px;
   height: 48px;
   border-radius: 50%;
@@ -709,10 +710,13 @@ p { margin: 0 0 1em; }
 .track .play:hover { background: var(--ink); color: var(--paper); }
 .track.playing .play { background: var(--apple); border-color: var(--apple); color: var(--on-apple); }
 .track .play svg { width: 16px; height: 16px; }
-.track .t { font-family: var(--font-display); font-size: 22px; line-height: 1.2; }
-.track .t small { font-family: var(--font-body); font-size: 13px; color: var(--ink-soft); margin-left: 8px; }
-.track .d { font-variant-numeric: tabular-nums; color: var(--ink-soft); font-size: 15px; }
-.track .bar { --p: 0; grid-column: 2 / 4; position: relative; height: 20px; margin: -8px 0; display: none; cursor: pointer; touch-action: none; }
+.track .t { grid-column: 3; font-family: var(--font-display); font-size: clamp(22px, 2.8vw, 30px); line-height: 1.2; }
+.track .t small { font-family: var(--font-body); font-size: 14px; color: var(--ink-soft); margin-left: 8px; }
+.track .d { grid-column: 4; justify-self: end; font-variant-numeric: tabular-nums; color: var(--ink-soft); font-size: 15px; }
+.track .bar { --p: 0; grid-column: 1 / -1; position: relative; height: 20px; margin: -8px 0; display: none; cursor: pointer; touch-action: none; }
+@media (max-width: 600px) {
+  .track { column-gap: 12px; }
+}
 .track.playing .bar, .track.paused .bar { display: block; }
 .track .bar::before { content: ""; position: absolute; left: 0; right: 0; top: 8.5px; height: 3px; background: var(--line); border-radius: 2px; }
 .track .bar span { position: absolute; left: 0; top: 8.5px; height: 3px; width: calc(var(--p) * 100%); background: var(--apple); border-radius: 2px; }
