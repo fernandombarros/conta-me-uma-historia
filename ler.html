@@ -56,7 +56,7 @@
     <section style="margin-bottom: 96px;">
       <div class="section-head">
         <h2>Histórias recebidas</h2>
-        <p>Escritas por amigos do Conta-me Uma História, crianças e adultos. Abrem em PDF.</p>
+     <p>Escritas por amigos do Conta-me Uma História, crianças e adultos.</p>
       </div>
       <ul class="archive" id="received"></ul>
       <p class="empty" id="received-empty">Nenhuma história recebida corresponde à pesquisa.</p>
@@ -65,8 +65,8 @@
 
   <div data-footer></div>
 
-  <script src="assets/data.js?v=6"></script>
-  <script src="assets/site.js?v=7"></script>
+  <script src="assets/data.js?v=7"></script>
+  <script src="assets/site.js?v=8"></script>
   <script src="assets/design.js?v=1"></script>
   <script>
     const ageLabel = ([a, b]) => a === b ? `${a} anos` : `${a}–${b} anos`;
@@ -110,24 +110,25 @@
       </article>`).join("");
 
     receivedEl.innerHTML = RECEIVED.map((s, i) => `
-      <li data-i="${i}">
-        <a class="row" href="${s.pdf}" target="_blank" rel="noopener">
-          <span class="t">${s.title}</span>
-          <span class="b">${s.author}${s.note ? ` · ${s.note}` : ""}</span>
-          <span class="a"></span>
-          <span class="go" aria-hidden="true">↗</span>
-        </a>
-      </li>`).join("");
+   <li data-i="${i}" data-received="${s.slug}">
+     <a class="row" href="recebida.html?h=${encodeURIComponent(s.slug)}">
+       <span class="t">${s.title}</span>
+       <span class="b">${s.author}${s.note ? ` · ${s.note}` : ""}</span>
+       <span class="a"></span>
+       <span class="go" aria-hidden="true">→</span>
+     </a>
+   </li>`).join("");
 const targetBook = decodeURIComponent(location.hash.slice(1));
-    if (targetBook) {
-      const card = [...illustratedEl.children].find((el) => el.dataset.book === targetBook);
-      if (card) {
-        requestAnimationFrame(() => {
-          card.scrollIntoView({ behavior: "instant", block: "center" });
-        });
-      }
-    }
-
+ if (targetBook) {
+   const card =
+     [...illustratedEl.children].find((el) => el.dataset.book === targetBook) ||
+     [...receivedEl.children].find((el) => el.dataset.received === targetBook);
+   if (card) {
+     requestAnimationFrame(() => {
+       card.scrollIntoView({ behavior: "instant", block: "center" });
+     });
+   }
+ }
     // Um menu de cada vez; fecha ao clicar fora, ao escolher um ficheiro ou com Esc.
     function closeMenus(except) {
       document.querySelectorAll(".dl-wrap.open").forEach((w) => {

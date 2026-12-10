@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>História recebida · Conta-me Uma História</title>
+  <link rel="icon" href="assets/favicon.png" type="image/png" sizes="96x96">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <meta name="color-scheme" content="light">
+  <script>
+    try { var desenho = localStorage.getItem("design"); } catch (e) {}
+    document.documentElement.dataset.design = desenho || "kids";
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Young+Serif&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Baloo+2:wght@500;600;700;800&family=Patrick+Hand&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css?v=9">
+  <link rel="stylesheet" href="assets/kids.css?v=9">
+  <style>
+    :root { --table: #2a2521; }
+
+    html, body { height: 100%; }
+
+    body {
+      background: radial-gradient(ellipse at 50% 40%, #3a332d 0%, var(--table) 70%);
+      color: #efe6d6;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Fundo azul-noite com estrelas, igual ao livro.html */
+    html[data-design="kids"] body[data-page="recebida"] {
+      background: var(--stars), #2b2a72;
+      color: #fff6dc;
+    }
+
+    /* ---------- Barra superior (igual ao livro.html) ---------- */
+
+    .reader-bar {
+      display: grid;
+      grid-template-columns: 1fr minmax(0, auto) 1fr;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 20px;
+      font-size: 14px;
+      flex: none;
+    }
+
+    .reader-bar > a { justify-self: start; }
+    .reader-bar a { color: inherit; text-decoration: none; font-weight: 500; opacity: 0.85; }
+    .reader-bar a:hover { opacity: 1; }
+    .reader-bar .title {
+      justify-self: center;
+      max-width: 100%;
+      font-family: var(--font-display);
+      font-size: 17px;
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .reader-bar .count { font-variant-numeric: tabular-nums; opacity: 0.75; text-align: right; white-space: nowrap; }
+    .reader-bar .side-r { justify-self: end; display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
+
+    .dl-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border: 1.5px solid rgba(239,230,214,0.45);
+      border-radius: 999px;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .reader-bar a.dl-btn { opacity: 1; }
+    .dl-btn:hover { background: #efe6d6; color: var(--table); }
+    .dl-btn svg { width: 16px; height: 16px; }
+    .dl-btn[hidden] { display: none; }
+
+    @media (max-width: 600px) {
+      .reader-bar { gap: 10px; padding: 12px 14px; }
+      .dl-btn { padding: 7px; }
+      .dl-btn .label { display: none; }
+      .reader-bar .side-r { gap: 10px; }
+    }
+
+    /* ---------- Janela do PDF (mesmo tamanho do livro aberto) ---------- */
+
+    .reader-main {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      padding: 8px 18px 24px;
+    }
+
+    .pdf-window {
+      width: min(100%, calc((100vh - 92px) * 1040 / 740));
+      width: min(100%, calc((100dvh - 92px) * 1040 / 740));
+      height: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background: #e6dfd2;
+      border-radius: 10px;
+      box-shadow: 0 28px 56px -18px rgba(0, 0, 0, 0.6);
+      padding: 20px;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .pdf-meta {
+      text-align: center;
+      color: #4f463e;
+      font-size: 15px;
+      margin: 0 0 16px;
+    }
+    .pdf-meta strong { color: #27254d; }
+
+    .pdf-pages {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .pdf-page {
+      position: relative;
+      width: 100%;
+      background: #fff;
+      border-radius: 4px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+      overflow: hidden;
+    }
+
+    .pdf-page canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .pdf-page-num {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-display);
+      font-size: 16px;
+      color: #8a7d6e;
+      pointer-events: none;
+    }
+    .pdf-page.ready .pdf-page-num { display: none; }
+
+    .loading {
+      height: 100%;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 24px;
+      font-family: var(--font-display);
+      font-size: 20px;
+      color: #27254d;
+    }
+    .loading a {
+      color: var(--apple);
+      text-decoration: underline;
+    }
+
+    .pdf-end {
+      text-align: center;
+      padding: 28px 12px 16px;
+      color: #27254d;
+    }
+    .pdf-end .fim {
+      font-family: var(--font-display);
+      font-size: 38px;
+      margin: 0 0 14px;
+    }
+    .pdf-end .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .reader-main { padding: 6px 10px 14px; }
+      .pdf-window { padding: 10px; border-radius: 8px; }
+      .pdf-pages { gap: 12px; }
+    }
+  </style>
+</head>
+<body data-page="recebida">
+  <header class="reader-bar">
+    <a href="ler.html" id="back-link">← Histórias</a>
+    <span class="title" id="bar-title"></span>
+    <div class="side-r">
+      <span class="count" id="count"></span>
+      <a class="dl-btn" id="dl-btn" download hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>
+        <span class="label">Descarregar</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="reader-main">
+    <div class="pdf-window" id="viewer" tabindex="0" aria-label="Leitor da história">
+      <div class="loading" id="loading">A abrir a história…</div>
+    </div>
+  </main>
+
+  <script src="assets/data.js?v=7"></script>
+  <script src="assets/design.js?v=1"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+    const slug = new URLSearchParams(location.search).get("h") || "";
+    const story = (window.RECEIVED || []).find((s) => s.slug === slug);
+
+    const viewer = $("viewer");
+    const countEl = $("count");
+    const dlBtn = $("dl-btn");
+
+    if (story) {
+      document.title = `${story.title} · Conta-me Uma História`;
+      $("bar-title").textContent = story.title;
+      $("back-link").href = `ler.html#${encodeURIComponent(story.slug)}`;
+      dlBtn.href = story.pdf;
+      dlBtn.download = `${story.title}.pdf`;
+      dlBtn.hidden = false;
+    }
+
+    (async () => {
+      if (!story) {
+        $("loading").textContent = "História não encontrada.";
+        return;
+      }
+
+      if (!window.pdfjsLib) {
+        $("loading").innerHTML = `<div>Não foi possível carregar o leitor.<br><a href="${esc(story.pdf)}" target="_blank" rel="noopener">Abrir PDF diretamente</a></div>`;
+        return;
+      }
+
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+      try {
+        const pdf = await pdfjsLib.getDocument(story.pdf).promise;
+        const total = pdf.numPages;
+
+        // Usa a página 1 como proporção inicial para dimensionar todos os espaços antes de desenhar
+        const p1 = await pdf.getPage(1);
+        const vp1 = p1.getViewport({ scale: 1 });
+        const defaultRatio = `${vp1.width} / ${vp1.height}`;
+
+        const metaHtml = `<p class="pdf-meta">Escrita por <strong>${esc(story.author)}</strong>${story.note ? ` · ${esc(story.note)}` : ""}</p>`;
+        const slotsHtml = Array.from({ length: total }, (_, idx) => {
+          const n = idx + 1;
+          return `<div class="pdf-page" data-page="${n}" style="aspect-ratio: ${defaultRatio}"><span class="pdf-page-num">Página ${n}</span><canvas></canvas></div>`;
+        }).join("");
+        const endHtml = `
+          <div class="pdf-end">
+            <p class="fim">Fim</p>
+            <div class="actions">
+              <a class="btn btn-primary" href="ler.html#${encodeURIComponent(story.slug)}">Escolher outra história</a>
+              <a class="btn btn-ghost" href="${esc(story.pdf)}" download="${esc(story.title)}.pdf">Descarregar PDF</a>
+            </div>
+          </div>`;
+
+        viewer.innerHTML = `${metaHtml}<div class="pdf-pages" id="pdf-pages">${slotsHtml}</div>${endHtml}`;
+        const slots = [...viewer.querySelectorAll(".pdf-page")];
+
+        const rendered = new Map(); // pageNum -> { width, task }
+        const visible = new Set();
+        let currentPage = 1;
+        let gen = 0;
+
+        const targetWidth = () => {
+          const pagesEl = $("pdf-pages");
+          return Math.max(240, Math.floor(pagesEl ? pagesEl.clientWidth : viewer.clientWidth - 40));
+        };
+
+        function pruneFar() {
+          if (rendered.size <= 14) return;
+          const entries = [...rendered.keys()]
+            .filter((n) => !visible.has(n))
+            .sort((a, b) => Math.abs(b - currentPage) - Math.abs(a - currentPage));
+          while (rendered.size > 12 && entries.length) {
+            const n = entries.shift();
+            const info = rendered.get(n);
+            if (info?.task) { try { info.task.cancel(); } catch {} }
+            rendered.delete(n);
+            const slot = slots[n - 1];
+            const canvas = slot.querySelector("canvas");
+            canvas.width = 0;
+            canvas.height = 0;
+            slot.classList.remove("ready");
+          }
+        }
+
+        async function renderPage(n, myGen = gen) {
+          const w = targetWidth();
+          const prev = rendered.get(n);
+          if (prev && Math.abs(prev.width - w) < 6) return;
+          if (prev?.task) { try { prev.task.cancel(); } catch {} }
+
+          const entry = { width: w, task: null };
+          rendered.set(n, entry);
+
+          try {
+            const page = n === 1 ? p1 : await pdf.getPage(n);
+            if (myGen !== gen) return;
+
+            const baseVp = page.getViewport({ scale: 1 });
+            const slot = slots[n - 1];
+            slot.style.aspectRatio = `${baseVp.width} / ${baseVp.height}`;
+
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const vp = page.getViewport({ scale: (w / baseVp.width) * dpr });
+            const canvas = slot.querySelector("canvas");
+            canvas.width = Math.round(vp.width);
+            canvas.height = Math.round(vp.height);
+
+            const task = page.render({ canvasContext: canvas.getContext("2d"), viewport: vp });
+            entry.task = task;
+            await task.promise;
+            if (myGen !== gen) return;
+
+            entry.task = null;
+            slot.classList.add("ready");
+            pruneFar();
+          } catch (err) {
+            if (err?.name !== "RenderingCancelledException") {
+              rendered.delete(n);
+            }
+          }
+        }
+
+        function updateCounter() {
+          const vr = viewer.getBoundingClientRect();
+          const focusY = vr.top + vr.height * 0.35;
+          let best = 1;
+          let bestDist = Infinity;
+          for (let i = 0; i < slots.length; i++) {
+            const r = slots[i].getBoundingClientRect();
+            const dist = focusY >= r.top && focusY <= r.bottom
+              ? 0
+              : Math.min(Math.abs(focusY - r.top), Math.abs(focusY - r.bottom));
+            if (dist < bestDist) {
+              bestDist = dist;
+              best = i + 1;
+              if (dist === 0) break;
+            }
+          }
+          currentPage = best;
+          countEl.textContent = `${best} de ${total}`;
+        }
+
+        const observer = new IntersectionObserver((entries) => {
+          for (const e of entries) {
+            const n = Number(e.target.dataset.page);
+            if (e.isIntersecting) {
+              visible.add(n);
+              renderPage(n);
+            } else {
+              visible.delete(n);
+            }
+          }
+        }, { root: viewer, rootMargin: "900px 0px" });
+
+        slots.forEach((s) => observer.observe(s));
+        updateCounter();
+
+        let scrollRaf = null;
+        viewer.addEventListener("scroll", () => {
+          if (scrollRaf) return;
+          scrollRaf = requestAnimationFrame(() => {
+            scrollRaf = null;
+            updateCounter();
+          });
+        }, { passive: true });
+
+        let lastW = targetWidth();
+        let resizeTimer;
+        addEventListener("resize", () => {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(() => {
+            const w = targetWidth();
+            if (Math.abs(w - lastW) < 16) return;
+            lastW = w;
+            gen++;
+            for (const info of rendered.values()) {
+              if (info.task) { try { info.task.cancel(); } catch {} }
+            }
+            rendered.clear();
+            visible.forEach((n) => renderPage(n, gen));
+          }, 220);
+        });
+
+        viewer.focus({ preventScroll: true });
+      } catch (err) {
+        $("loading").innerHTML = `<div>Não foi possível abrir esta história.<br><a href="${esc(story.pdf)}" target="_blank" rel="noopener">Abrir PDF diretamente</a></div>`;
+      }
+    })();
+  </script>
+</body>
+</html>

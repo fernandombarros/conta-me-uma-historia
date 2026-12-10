@@ -377,7 +377,7 @@ function swappable(a, e) {
   const url = new URL(a.href, location.href);
   if (url.origin !== location.origin) return false;
   const path = normalPath(url.pathname);
-  if (!path.endsWith(".html") || path.endsWith("/livro.html") || path.endsWith("/imagens.html")) return false;  // o livro e as imagens são páginas inteiras
+  if (!path.endsWith(".html") || path.endsWith("/livro.html") || path.endsWith("/imagens.html") || path.endsWith("/recebida.html")) return false;  // livro, imagens e recebidas são páginas inteiras
   if (path === normalPath(location.pathname) && url.search === location.search && url.hash) return false;  // âncora na mesma página
   return true;
 }

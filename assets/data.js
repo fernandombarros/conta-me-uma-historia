@@ -50,23 +50,24 @@ window.ILLUSTRATED = [
   { title: "A Outra História da Capuchinho Vermelho", book: "a-outra-historia-da-capuchinho-vermelho", featured: true, blurb: "Outro final para a mesma história...", age: [4, 9], cover: "assets/books/a-outra-historia-da-capuchinho-vermelho/capa.jpg", quiz: "quiz.html?h=a-outra-historia-da-capuchinho-vermelho", quizPage: true, pictures: "assets/books/a-outra-historia-da-capuchinho-vermelho/imagens.pdf" },
 ];
 
-// Histórias enviadas por amigos do Conta-me Uma História (abrem o PDF original).
+// Histórias enviadas por amigos do Conta-me Uma História (abrem em recebida.html).
+// Para juntar uma nova no futuro: coloca o PDF em assets/recebidas/ e acrescenta 1 linha aqui.
 window.RECEIVED = [
-  { title: "O Aprendiz Espertalhão", author: "Márcio Silva", pdf: PDF("3142f508f0084c178a9eaa62aacdb8a4") },
-  { title: "Hoje É o Seu Dia de Sorte", author: "Sonia Regina Rocha Rodrigues", pdf: PDF("c07dbd61e6c7480d92bbd83c78915736") },
-  { title: "Yuli e o Mar", author: "Luis Antonio Rincón (México)", pdf: PDF("03e198462a49415c8c92652c592d61c9") },
-  { title: "Itzelina e os Raios de Sol", author: "Luis Antonio Rincón (México)", pdf: PDF("77f11d12a558459a92889c3f1aa67ff6") },
-  { title: "Branca e os 7 Surdos", author: "Francisco Goulão", note: "Uma história para crianças surdas", pdf: PDF("987d6d18111646a69f611fb1190bbf57") },
-  { title: "Trofa: Coração do Mundo", author: "Eva Cardim de Almeida", pdf: PDF("aa46dd9b177a44d58c904fe8880cf624") },
-  { title: "Zapata e Espiga", author: "Telma Quintiliano", pdf: PDF("dbc45f740400414695cebdc5bf4faf9b") },
-  { title: "O Jardim de Maria", author: "Telma Quintiliano", pdf: PDF("6e84f03cf1114f01b75161445740dda0") },
-  { title: "Um Grande Valor", author: "Telma Quintiliano", pdf: PDF("3632dab092934c29b52734d11c4cfcdb") },
-  { title: "Saudade", author: "Telma Quintiliano", pdf: PDF("77394c9c64674f78a914d4b4ecc211b6") },
-  { title: "A Prenda Ideal Para Mafalda", author: "Raquel Santos", pdf: PDF("f83725ab70934e2ba2b66821c8eb4e7d") },
-  { title: "A Lua Que Não Conseguia Crescer", author: "Gabriela", pdf: PDF("e02ecd9662ae40a5b8b8c9d66e81e4e9") },
-  { title: "A Gata e o Cão", author: "Gabriela", pdf: PDF("74a93cc1c6a14e3fbe024226b468690f") },
-  { title: "O Joaquim e a Alda", author: "Marta", pdf: PDF("e0a98033317c40c580edda9d538b0d94") },
-  { title: "O Ratinho Toly", author: "Marta", pdf: PDF("a039f8b2d8c349a18f0a10fa023d8aa2") },
+  { slug: "o-aprendiz-espertalhao", title: "O Aprendiz Espertalhão", author: "Márcio Silva", pdf: "assets/recebidas/o-aprendiz-espertalhao.pdf" },
+  { slug: "hoje-e-o-seu-dia-de-sorte", title: "Hoje É o Seu Dia de Sorte", author: "Sonia Regina Rocha Rodrigues", pdf: "assets/recebidas/hoje-e-o-seu-dia-de-sorte.pdf" },
+  { slug: "yuli-e-o-mar", title: "Yuli e o Mar", author: "Luis Antonio Rincón (México)", pdf: "assets/recebidas/yuli-e-o-mar.pdf" },
+  { slug: "itzelina-e-os-raios-de-sol", title: "Itzelina e os Raios de Sol", author: "Luis Antonio Rincón (México)", pdf: "assets/recebidas/itzelina-e-os-raios-de-sol.pdf" },
+  { slug: "branca-e-os-7-surdos", title: "Branca e os 7 Surdos", author: "Francisco Goulão", note: "Uma história para crianças surdas", pdf: "assets/recebidas/branca-e-os-7-surdos.pdf" },
+  { slug: "trofa-coracao-do-mundo", title: "Trofa: Coração do Mundo", author: "Eva Cardim de Almeida", pdf: "assets/recebidas/trofa-coracao-do-mundo.pdf" },
+  { slug: "zapata-e-espiga", title: "Zapata e Espiga", author: "Telma Quintiliano", pdf: "assets/recebidas/zapata-e-espiga.pdf" },
+  { slug: "o-jardim-de-maria", title: "O Jardim de Maria", author: "Telma Quintiliano", pdf: "assets/recebidas/o-jardim-de-maria.pdf" },
+  { slug: "um-grande-valor", title: "Um Grande Valor", author: "Telma Quintiliano", pdf: "assets/recebidas/um-grande-valor.pdf" },
+  { slug: "saudade", title: "Saudade", author: "Telma Quintiliano", pdf: "assets/recebidas/saudade.pdf" },
+  { slug: "a-prenda-ideal-para-mafalda", title: "A Prenda Ideal Para Mafalda", author: "Raquel Santos", pdf: "assets/recebidas/a-prenda-ideal-para-mafalda.pdf" },
+  { slug: "a-lua-que-nao-conseguia-crescer", title: "A Lua Que Não Conseguia Crescer", author: "Gabriela", pdf: "assets/recebidas/a-lua-que-nao-conseguia-crescer.pdf" },
+  { slug: "a-gata-e-o-cao", title: "A Gata e o Cão", author: "Gabriela", pdf: "assets/recebidas/a-gata-e-o-cao.pdf" },
+  { slug: "o-joaquim-e-a-alda", title: "O Joaquim e a Alda", author: "Marta", pdf: "assets/recebidas/o-joaquim-e-a-alda.pdf" },
+  { slug: "o-ratinho-toly", title: "O Ratinho Toly", author: "Marta", pdf: "assets/recebidas/o-ratinho-toly.pdf" },
 ];
 
 window.AUDIO = [
