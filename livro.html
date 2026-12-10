@@ -113,25 +113,26 @@
     .reader-main {
       flex: 1;
       min-height: 0;
-      display: grid;
-      grid-template-columns: 64px minmax(0, 1fr) 64px;
-      grid-template-rows: minmax(0, 1fr);
-      grid-template-areas: "prev stage next";
-      align-items: center;
-      gap: 14px;
+      display: flex;
       padding: 8px 18px 24px;
     }
 
     .stage {
-      grid-area: stage;
+      flex: 1;
       position: relative;
-      width: 100%;
-      height: 100%;
       min-width: 0;
       min-height: 0;
       display: grid;
       place-items: center;
     }
+
+    .book-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+    }
+    .book-row[hidden] { display: none; }
     .book-frame { position: relative; }
 
     .book {
@@ -372,7 +373,10 @@
 
     /* ---------- Controlos ---------- */
 
+    /* ---------- Controlos ---------- */
+
     .turn {
+      flex: none;
       position: relative;
       z-index: 6;
       width: 44px;
@@ -385,27 +389,26 @@
       cursor: pointer;
       display: grid;
       place-items: center;
-      justify-self: center;
     }
     .turn:hover:not(:disabled) { background: #efe6d6; color: var(--table); }
     .turn:disabled { opacity: 0.25; cursor: default; }
 
-    #prev { grid-area: prev; }
-    #next { grid-area: next; }
-
-    /* Telemóvel estreito: livro a toda a largura e botões em baixo */
+    /* Telemóvel estreito: livro a toda a largura e botões centrados em baixo */
     @media (max-width: 640px) {
-      .reader-main {
+      .reader-main { padding: 6px 14px 18px; }
+      .book-row {
+        display: grid;
         grid-template-columns: 1fr 1fr;
-        grid-template-rows: minmax(0, 1fr) auto;
+        grid-template-rows: auto auto;
         grid-template-areas:
-          "stage stage"
+          "frame frame"
           "prev next";
-        gap: 12px 24px;
-        padding: 6px 14px 18px;
+        justify-items: center;
+        gap: 14px 24px;
       }
-      #prev { justify-self: end; }
-      #next { justify-self: start; }
+      .book-frame { grid-area: frame; }
+      #prev { grid-area: prev; justify-self: end; }
+      #next { grid-area: next; justify-self: start; }
     }
 
     /* Telemóvel: página mais estreita para o texto não ficar minúsculo */
@@ -440,18 +443,21 @@
   </header>
 
   <div class="reader-main">
-    <button class="turn" id="prev" type="button" aria-label="Página anterior" disabled>←</button>
-
     <div class="stage" id="stage">
       <p class="loading" id="loading">A abrir o livro…</p>
-      <div class="book-frame" id="frame" hidden>
-        <div class="book" id="book">
-          <div class="side left" id="left"></div>
-          <div class="side right" id="right"></div>
-          <div class="leaf" id="leaf"><div class="front"></div><div class="back"></div></div>
+      <div class="book-row" id="book-row" hidden>
+        <button class="turn" id="prev" type="button" aria-label="Página anterior" disabled>←</button>
+        <div class="book-frame" id="frame">
+          <div class="book" id="book">
+            <div class="side left" id="left"></div>
+            <div class="side right" id="right"></div>
+            <div class="leaf" id="leaf"><div class="front"></div><div class="back"></div></div>
+          </div>
         </div>
+        <button class="turn" id="next" type="button" aria-label="Página seguinte" disabled>→</button>
       </div>
     </div>
+  </div>
 
     <button class="turn" id="next" type="button" aria-label="Página seguinte" disabled>→</button>
   </div>
@@ -720,8 +726,9 @@
 
     function layout() {
       const stage = $("stage");
-      const w = Math.max(100, stage.clientWidth - 20);
-      const h = Math.max(100, stage.clientHeight - 8);
+      const stacked = matchMedia("(max-width: 640px)").matches;
+      const w = Math.max(100, stage.clientWidth - (stacked ? 16 : 164));
+      const h = Math.max(100, stage.clientHeight - (stacked ? 76 : 8));
       const wasSingle = single;
       single = w < 760 || w / h < 1.05;
       document.body.classList.toggle("single", single);
@@ -888,7 +895,7 @@
         await document.fonts.ready;
 
         $("loading").remove();
-        $("frame").hidden = false;
+        $("book-row").hidden = false;
         layout();
       } catch (err) {
         $("loading").textContent = "Não foi possível abrir este livro.";
