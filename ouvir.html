@@ -739,9 +739,10 @@
         }
         // Expande já a barra suavemente e aguarda 2 segundos antes de iniciar o áudio e o disco.
         cancelPending();
-        if (last?.playing) Player.toggle();
+        const wasPlaying = Boolean(last?.playing);
+        if (wasPlaying) Player.toggle();
         pendingLi = li;
-        if (last) draw(last);
+        if (last) draw(wasPlaying ? { ...last, playing: false } : last);
         startTimer = setTimeout(() => {
           if (window.pageSignal.aborted || pendingLi !== li) return;
           cancelPending();
@@ -859,7 +860,9 @@
 
     function draw(s) {
       last = s;
-      if (pendingLi && s.playing) cancelPending();
+      if (pendingLi && s.playing && s.track?.src === AUDIO[pendingLi.dataset.i]?.src) {
+        cancelPending();
+      }
 
       list.querySelectorAll(".track").forEach((li) => {
         const a = AUDIO[li.dataset.i];
