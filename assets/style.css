@@ -27,7 +27,10 @@
 html.has-player { --chrome-h: 124px; }
 
 /* Modo escuro: o tema vem de data-theme no <html> (posto no <head> de cada página e mudado pelo botão do cabeçalho) */
-:root { color-scheme: light; }
+:root {
+  color-scheme: light;
+  color-scheme: only light;
+}
 :root[data-theme="dark"] {
   color-scheme: dark;
   --paper: #1d1916;
