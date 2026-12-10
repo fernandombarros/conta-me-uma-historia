@@ -170,6 +170,10 @@
     .vp-ring-hit {
       cursor: pointer;
       touch-action: none;
+      pointer-events: stroke;
+    }
+    .vp-arm, .vp-deco {
+      pointer-events: none;
     }
     .vp-ring-hit:focus-visible {
       outline: none;
@@ -494,7 +498,7 @@
 
             <!-- Zona interativa para clicar/arrastar o progresso circular -->
             <circle class="vp-ring-hit" cx="${DISC_CX}" cy="${DISC_CY}" r="${RING_R}"
-              fill="none" stroke="transparent" stroke-width="32"
+              fill="none" stroke="transparent" stroke-width="48"
               role="slider" tabindex="0" aria-label="Progresso em ${a.title}"
               aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"/>
 
@@ -763,6 +767,8 @@
       const svg = li.querySelector(".vp-svg");
       const hit = li.querySelector(".vp-ring-hit");
       let dragging = false;
+      let pointerId = null;
+      let dragFraction = 0;
 
       const showDragTime = (f) => {
         const dur = Player.duration || 0;
@@ -770,37 +776,78 @@
         li.querySelector(".vp-time").textContent = `${formatTime(f * dur)} / ${total}`;
       };
 
+      const startDrag = (clientX, clientY, pid = null) => {
+        if (pendingLi === li) return;
+        dragging = true;
+        pointerId = pid;
+        box.classList.add("dragging");
+        dragFraction = fractionFromPointer(svg, { clientX, clientY });
+        setCircularProgress(li, dragFraction, Player.duration);
+        showDragTime(dragFraction);
+      };
+
+      const moveDrag = (clientX, clientY) => {
+        dragFraction = fractionFromPointer(svg, { clientX, clientY });
+        setCircularProgress(li, dragFraction, Player.duration);
+        showDragTime(dragFraction);
+      };
+
+      const endDrag = (commit) => {
+        if (!dragging) return;
+        dragging = false;
+        pointerId = null;
+        box.classList.remove("dragging");
+        if (commit) Player.seek(dragFraction);
+        else if (last) draw(last);
+      };
+
+      // Rato / caneta (desktop)
       hit.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "touch") return;
         if (e.button !== 0 || pendingLi === li) return;
         e.preventDefault();
-        dragging = true;
-        try { hit.setPointerCapture(e.pointerId); } catch {}
-        box.classList.add("dragging");
-        const f = fractionFromPointer(svg, e);
-        setCircularProgress(li, f, Player.duration);
-        showDragTime(f);
+        startDrag(e.clientX, e.clientY, e.pointerId);
       });
 
-      hit.addEventListener("pointermove", (e) => {
-        if (!dragging) return;
-        const f = fractionFromPointer(svg, e);
-        setCircularProgress(li, f, Player.duration);
-        showDragTime(f);
-      });
+      window.addEventListener("pointermove", (e) => {
+        if (!dragging || pointerId === null || e.pointerId !== pointerId) return;
+        moveDrag(e.clientX, e.clientY);
+      }, { signal: window.pageSignal });
 
-      hit.addEventListener("pointerup", (e) => {
-        if (!dragging) return;
-        dragging = false;
-        box.classList.remove("dragging");
-        Player.seek(fractionFromPointer(svg, e));
-      });
+      window.addEventListener("pointerup", (e) => {
+        if (!dragging || pointerId === null || e.pointerId !== pointerId) return;
+        endDrag(true);
+      }, { signal: window.pageSignal });
 
-      hit.addEventListener("pointercancel", () => {
-        if (!dragging) return;
-        dragging = false;
-        box.classList.remove("dragging");
-        if (last) draw(last);
-      });
+      window.addEventListener("pointercancel", (e) => {
+        if (!dragging || pointerId === null || e.pointerId !== pointerId) return;
+        endDrag(false);
+      }, { signal: window.pageSignal });
+
+      // Telemóvel / tablet (Touch Events com passive: false para travar o scroll ao arrastar o anel)
+      hit.addEventListener("touchstart", (e) => {
+        if (pendingLi === li || !e.touches.length) return;
+        e.preventDefault();
+        const t = e.touches[0];
+        startDrag(t.clientX, t.clientY, null);
+      }, { passive: false });
+
+      window.addEventListener("touchmove", (e) => {
+        if (!dragging || pointerId !== null || !e.touches.length) return;
+        e.preventDefault();
+        const t = e.touches[0];
+        moveDrag(t.clientX, t.clientY);
+      }, { passive: false, signal: window.pageSignal });
+
+      window.addEventListener("touchend", () => {
+        if (!dragging || pointerId !== null) return;
+        endDrag(true);
+      }, { signal: window.pageSignal });
+
+      window.addEventListener("touchcancel", () => {
+        if (!dragging || pointerId !== null) return;
+        endDrag(false);
+      }, { signal: window.pageSignal });
 
       hit.addEventListener("keydown", (e) => {
         if (pendingLi === li) return;
