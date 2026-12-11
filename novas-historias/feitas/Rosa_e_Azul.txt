@@ -1,0 +1,10 @@
+Título: Rosa e Azul
+Idade: 5 a 10
+Frase: Uma história sobre a cor da nossa pele...
+Estado: rascunho
+Destaque: sim
+Texto: Rosa_e_Azul.pdf
+Capa: Logo.png
+Quiz: Quiz_Rosa.pdf
+Respostas: D,B,C,D,C,C,A,B,D,B
+Imagens: HI_Rosa.pdf
