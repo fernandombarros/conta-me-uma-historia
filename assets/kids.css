@@ -360,18 +360,20 @@ html[data-design="kids"] {
 
   /* ---------- Como funciona ---------- */
 
-  & .steps { border: 0; gap: 26px; }
+  & .steps { border: 0; gap: 20px; }
   & .step {
     position: relative;
     margin: 0;
-    padding: 30px 24px 12px;
+    padding: 30px 20px 12px;
     background: var(--card);
     border: 3px solid var(--shadow);
     border-radius: var(--blob);
     box-shadow: 6px 6px 0 var(--pink);
   }
   & .step:nth-child(2) { box-shadow: 6px 6px 0 var(--mint); }
-  & .step:nth-child(3) { box-shadow: 6px 6px 0 var(--lilac); border-right: 3px solid var(--shadow); }
+  & .step:nth-child(3) { box-shadow: 6px 6px 0 var(--sky); }
+  & .step:nth-child(4) { box-shadow: 6px 6px 0 var(--lilac); }
+  & .step:last-child { border-right: 3px solid var(--shadow); }
   & .step .tag {
     position: absolute;
     top: -22px;
@@ -389,11 +391,11 @@ html[data-design="kids"] {
     border-radius: 50%;
     transform: rotate(-8deg);
   }
-  & .step h3 { font-size: 30px; }
-  & .step p { color: var(--ink); }
-  @media (max-width: 760px) {
-    & .steps { gap: 38px; }
-    & .step { border-bottom: 3px solid var(--shadow); padding-bottom: 12px; }
+  & .step h3 { font-size: 27px; }
+  & .step p { color: var(--ink); font-size: 16.5px; }
+  @media (max-width: 960px) {
+    & .steps { gap: 38px 24px; }
+    & .step { border-right: 3px solid var(--shadow); border-bottom: 3px solid var(--shadow); padding-bottom: 12px; }
   }
 
   /* ---------- Enviar: um prado e um avião de papel ---------- */
