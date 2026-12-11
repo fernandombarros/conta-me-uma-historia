@@ -37,27 +37,32 @@
       --wrong-bg: #3d2119;
     }
 
-    .quiz { max-width: 720px; margin: 0 auto; padding: clamp(36px, 6vw, 72px) 0 96px; }
 
-    .quiz-back {
-      display: inline-flex;
+    /* ---------- Barra superior (igual a imagens.html) ---------- */
+
+    .reader-bar {
+      display: flex;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 24px;
-      font-family: var(--font-display);
-      font-weight: 700;
-      font-size: 24px;
-      line-height: 1.1;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 20px;
+      font-size: 14px;
+    }
+
+    html[data-design] body[data-page="quiz"] .reader-bar {
+      background: transparent;
+    }
+
+    .reader-bar a {
       color: var(--ink);
       text-decoration: none;
-      transition: transform 0.15s ease;
+      font-weight: 500;
+      opacity: 0.9;
+      white-space: nowrap;
     }
-    .quiz-back svg {
-      width: 24px;
-      height: 24px;
-      flex: none;
-    }
-    .quiz-back:hover { transform: translateX(-3px); }
+    .reader-bar a:hover { opacity: 1; }
+
+    .quiz { max-width: 720px; margin: 0 auto; padding: clamp(12px, 3vw, 32px) 0 96px; }
 
     .quiz-head { display: flex; gap: 20px; align-items: center; margin-bottom: 40px; }
     .quiz-head img { width: 84px; height: 84px; object-fit: cover; border-radius: 50%; flex: none; }
@@ -157,14 +162,15 @@
 <body data-page="quiz">
   <div data-header></div>
 
-  <main class="wrap">
-    <div class="quiz">
-      <a class="quiz-back" href="ler.html">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
-        Histórias
-      </a>
-      <div id="quiz">
-        <p class="note">A carregar as perguntas…</p>
+  <main>
+    <nav class="reader-bar" aria-label="Voltar">
+      <a href="ler.html" id="back-link">← Histórias</a>
+    </nav>
+    <div class="wrap">
+      <div class="quiz">
+        <div id="quiz">
+          <p class="note">A carregar as perguntas…</p>
+        </div>
       </div>
     </div>
   </main>
@@ -176,7 +182,8 @@
   <script src="assets/design.js?v=1"></script>
   <script>
     const slug = new URLSearchParams(location.search).get("h") || "a-velha-mansao";
-    document.querySelector(".quiz-back").href = `ler.html#${encodeURIComponent(slug)}`;
+    const backLink = document.getElementById("back-link");
+    if (backLink) backLink.href = `ler.html#${encodeURIComponent(slug)}`;
     const root = document.getElementById("quiz");
     const escape = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     const LETTERS = "ABCDEFGH";
