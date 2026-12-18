@@ -1,0 +1,10 @@
+Título: Uma Prenda Especial
+Idade: 4 a 9
+Frase: Uma história de Natal...
+Estado: publicar
+Destaque: sim
+Texto: Uma_Prenda_Especial.pdf
+Capa: Logo.png
+Quiz: Quiz_Especial.pdf
+Respostas: B,B,D,D,A,C,B,A,C,C,A,D
+Imagens: HI_Especial.pdf

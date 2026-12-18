@@ -28,7 +28,8 @@ window.ILLUSTRATED = [
   { title: "Os Guardiães", book: "os-guardiaes", blurb: "Os defensores da paz...", age: [7, 9], cover: "assets/books/os-guardiaes/capa.jpg", quiz: "quiz.html?h=os-guardiaes", quizPage: true, pictures: "assets/books/os-guardiaes/imagens.pdf" },
   { title: "Pacholinha e Toc Toc", book: "pacholinha-e-toc-toc", blurb: "Vamos aprender com estes amigos...", age: [4, 9], cover: "assets/books/pacholinha-e-toc-toc/capa.jpg", quiz: "quiz.html?h=pacholinha-e-toc-toc", quizPage: true, pictures: "assets/books/pacholinha-e-toc-toc/imagens.pdf" },
   { title: "A Outra História da Capuchinho Vermelho", book: "a-outra-historia-da-capuchinho-vermelho", blurb: "Outro final para a mesma história...", age: [4, 9], cover: "assets/books/a-outra-historia-da-capuchinho-vermelho/capa.jpg", quiz: "quiz.html?h=a-outra-historia-da-capuchinho-vermelho", quizPage: true, pictures: "assets/books/a-outra-historia-da-capuchinho-vermelho/imagens.pdf" },
-  { title: "Rosa e Azul", book: "rosa-e-azul", featured: true, blurb: "Uma história sobre a cor da nossa pele...", age: [5, 10], cover: "assets/books/rosa-e-azul/capa.jpg", quiz: "quiz.html?h=rosa-e-azul", quizPage: true, pictures: "assets/books/rosa-e-azul/imagens.pdf" },
+  { title: "Rosa e Azul", book: "rosa-e-azul", blurb: "Uma história sobre a cor da nossa pele...", age: [5, 10], cover: "assets/books/rosa-e-azul/capa.jpg", quiz: "quiz.html?h=rosa-e-azul", quizPage: true, pictures: "assets/books/rosa-e-azul/imagens.pdf" },
+  { title: "Uma Prenda Especial", book: "uma-prenda-especial", featured: true, blurb: "Uma história de Natal...", age: [4, 9], cover: "assets/books/uma-prenda-especial/capa.jpg", quiz: "quiz.html?h=uma-prenda-especial", quizPage: true, pictures: "assets/books/uma-prenda-especial/imagens.pdf" },
 ];
 
 // Histórias enviadas por amigos do Conta-me Uma História (abrem em recebida.html).
