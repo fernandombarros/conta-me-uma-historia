@@ -157,6 +157,18 @@
 
     .hint { font-size: 13px; color: var(--ink-soft); margin-top: 28px; }
     @media (hover: none) { .hint { display: none; } }
+
+    /* ---------- Fogo de artifício ---------- */
+
+    .fireworks-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9999;
+      transition: opacity 0.9s ease;
+    }
   </style>
 </head>
 <body data-page="quiz">
@@ -207,6 +219,435 @@
         s.onerror = reject;
         document.head.appendChild(s);
       });
+    }
+
+    // MARK: Festejo (fogo de artifício + som)
+
+    let activeCelebration = null;
+
+    function stopCelebration() {
+      if (!activeCelebration) return;
+      const c = activeCelebration;
+      activeCelebration = null;
+      if (c.rafId) cancelAnimationFrame(c.rafId);
+      c.timers.forEach(clearTimeout);
+      window.removeEventListener("resize", c.onResize);
+      if (c.canvas && c.canvas.parentNode) c.canvas.parentNode.removeChild(c.canvas);
+      if (c.audioCtx && c.audioCtx.state !== "closed") {
+        c.audioCtx.close().catch(() => {});
+      }
+    }
+
+    function celebratePerfectScore() {
+      stopCelebration();
+
+      const COLORS = [
+        "#ff3b5c", // vermelho coral
+        "#ff7b00", // laranja vivo
+        "#ffb703", // dourado
+        "#10b981", // verde esmeralda
+        "#0ea5e9", // azul céu
+        "#8b5cf6", // roxo
+        "#ec4899", // rosa vivo
+      ];
+
+      // Criar canvas sobreposto à página
+      const canvas = document.createElement("canvas");
+      canvas.className = "fireworks-canvas";
+      canvas.setAttribute("aria-hidden", "true");
+      document.body.appendChild(canvas);
+
+      const ctx = canvas.getContext("2d");
+      let w = window.innerWidth;
+      let h = window.innerHeight;
+
+      function resize() {
+        w = window.innerWidth;
+        h = window.innerHeight;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resize();
+      window.addEventListener("resize", resize);
+
+      // Configurar som (Web Audio API)
+      let audioCtx = null;
+      let masterGain = null;
+      let noiseBuffer = null;
+
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          audioCtx = new AudioCtx();
+          if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = 0.6;
+
+          // Compressor suave para evitar distorção quando rebentam dois foguetes juntos
+          const comp = audioCtx.createDynamicsCompressor();
+          masterGain.connect(comp);
+          comp.connect(audioCtx.destination);
+
+          // Buffer de ruído reutilizável (1,5s)
+          const len = Math.floor(audioCtx.sampleRate * 1.5);
+          noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+          const data = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        }
+      } catch (e) {}
+
+      function connectWithPan(node, panVal) {
+        if (!audioCtx || !masterGain) return;
+        if (audioCtx.createStereoPanner) {
+          const panner = audioCtx.createStereoPanner();
+          panner.pan.value = Math.max(-0.75, Math.min(0.75, panVal));
+          node.connect(panner);
+          panner.connect(masterGain);
+        } else {
+          node.connect(masterGain);
+        }
+      }
+
+      // Assobio característico do foguete a subir ("fshhh-fiuuuuuu!")
+      function playLaunchSound(panVal, durSec) {
+        if (!audioCtx || !masterGain || !noiseBuffer) return;
+        try {
+          const now = audioCtx.currentTime;
+          const dur = Math.max(0.45, Math.min(1.1, durSec));
+
+          // 1. Assobio agudo a subir de tom com ligeiro vibrato
+          const whistle = audioCtx.createOscillator();
+          whistle.type = "sine";
+          const startFreq = 520 + Math.random() * 140;
+          const peakFreq = 1850 + Math.random() * 480;
+          whistle.frequency.setValueAtTime(startFreq, now);
+          whistle.frequency.exponentialRampToValueAtTime(peakFreq, now + dur * 0.9);
+          whistle.frequency.exponentialRampToValueAtTime(peakFreq * 0.86, now + dur);
+
+          // Vibrato ligeiro para soar a assobio real de foguete
+          const lfo = audioCtx.createOscillator();
+          const lfoGain = audioCtx.createGain();
+          lfo.frequency.value = 20 + Math.random() * 8;
+          lfoGain.gain.value = 28;
+          lfo.connect(lfoGain);
+          lfoGain.connect(whistle.frequency);
+
+          const wGain = audioCtx.createGain();
+          wGain.gain.setValueAtTime(0.0001, now);
+          wGain.gain.linearRampToValueAtTime(0.14, now + 0.08);
+          wGain.gain.setValueAtTime(0.11, now + dur * 0.8);
+          wGain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+          whistle.connect(wGain);
+          connectWithPan(wGain, panVal);
+
+          lfo.start(now);
+          whistle.start(now);
+          lfo.stop(now + dur + 0.02);
+          whistle.stop(now + dur + 0.02);
+
+          // 2. Sopro de ar da propulsão do foguete a subir
+          const air = audioCtx.createBufferSource();
+          air.buffer = noiseBuffer;
+          const airFilter = audioCtx.createBiquadFilter();
+          airFilter.type = "bandpass";
+          airFilter.Q.value = 3.2;
+          airFilter.frequency.setValueAtTime(1100, now);
+          airFilter.frequency.exponentialRampToValueAtTime(3400, now + dur);
+
+          const airGain = audioCtx.createGain();
+          airGain.gain.setValueAtTime(0.0001, now);
+          airGain.gain.linearRampToValueAtTime(0.095, now + 0.06);
+          airGain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+          air.connect(airFilter);
+          airFilter.connect(airGain);
+          connectWithPan(airGain, panVal);
+          air.start(now, Math.random() * 0.3, dur);
+        } catch (e) {}
+      }
+
+      // Estouro + cascata "shhh, shhh, shhh..." das estrelinhas a descerem
+      function playBurstSound(panVal, big) {
+        if (!audioCtx || !masterGain || !noiseBuffer) return;
+        try {
+          const now = audioCtx.currentTime;
+
+          // 1. Batida grave do estouro ("PUM!")
+          const boom = audioCtx.createOscillator();
+          const boomGain = audioCtx.createGain();
+          boom.type = "sine";
+          boom.frequency.setValueAtTime(big ? 165 : 145, now);
+          boom.frequency.exponentialRampToValueAtTime(36, now + 0.22);
+          boomGain.gain.setValueAtTime(big ? 0.38 : 0.28, now);
+          boomGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+          boom.connect(boomGain);
+          connectWithPan(boomGain, panVal);
+          boom.start(now);
+          boom.stop(now + 0.25);
+
+          // 2. Estalo/explosão principal
+          const blast = audioCtx.createBufferSource();
+          blast.buffer = noiseBuffer;
+          const bFilter = audioCtx.createBiquadFilter();
+          bFilter.type = "bandpass";
+          bFilter.frequency.setValueAtTime(big ? 1450 : 1200, now);
+          bFilter.frequency.exponentialRampToValueAtTime(280, now + 0.38);
+          bFilter.Q.value = 0.75;
+
+          const bGain = audioCtx.createGain();
+          bGain.gain.setValueAtTime(0.0001, now);
+          bGain.gain.linearRampToValueAtTime(big ? 0.42 : 0.32, now + 0.008);
+          bGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
+
+          blast.connect(bFilter);
+          bFilter.connect(bGain);
+          connectWithPan(bGain, panVal);
+          blast.start(now, 0, 0.42);
+
+          // 3. Som "shhh, shhh, shhh..." das estrelinhas a descerem e a cintilar
+          const pulses = big ? 7 : 5;
+          for (let i = 0; i < pulses; i++) {
+            const t0 = now + 0.16 + i * 0.19 + Math.random() * 0.03;
+            const swellDur = 0.25;
+            const amp = (big ? 0.16 : 0.125) * (1 - i / (pulses + 1.5));
+
+            const sSrc = audioCtx.createBufferSource();
+            sSrc.buffer = noiseBuffer;
+
+            const sFilter = audioCtx.createBiquadFilter();
+            sFilter.type = "bandpass";
+            sFilter.Q.value = 1.7;
+            const freq = Math.max(2200, 5200 - i * 280 + (Math.random() - 0.5) * 600);
+            sFilter.frequency.setValueAtTime(freq, t0);
+            sFilter.frequency.exponentialRampToValueAtTime(freq * 0.75, t0 + swellDur);
+
+            const sGain = audioCtx.createGain();
+            sGain.gain.setValueAtTime(0.0001, t0);
+            sGain.gain.linearRampToValueAtTime(amp, t0 + 0.055);
+            sGain.gain.exponentialRampToValueAtTime(0.0001, t0 + swellDur);
+
+            sSrc.connect(sFilter);
+            sFilter.connect(sGain);
+            connectWithPan(sGain, panVal + (Math.random() - 0.5) * 0.45);
+            sSrc.start(t0, Math.random() * 1.0, swellDur + 0.02);
+          }
+
+          // 4. Cintilações agudas fininhas enquanto as estrelinhas caem
+          const sparkles = big ? 8 : 5;
+          for (let i = 0; i < sparkles; i++) {
+            const delay = 0.22 + Math.random() * 0.95;
+            const spSrc = audioCtx.createBufferSource();
+            spSrc.buffer = noiseBuffer;
+            const hp = audioCtx.createBiquadFilter();
+            hp.type = "highpass";
+            hp.frequency.value = 4400 + Math.random() * 2000;
+            const spGain = audioCtx.createGain();
+            spGain.gain.setValueAtTime(0.0001, now + delay);
+            spGain.gain.linearRampToValueAtTime(0.06, now + delay + 0.005);
+            spGain.gain.exponentialRampToValueAtTime(0.0001, now + delay + 0.032);
+            spSrc.connect(hp);
+            hp.connect(spGain);
+            connectWithPan(spGain, panVal + (Math.random() - 0.5) * 0.5);
+            spSrc.start(now + delay, Math.random() * 1.1, 0.04);
+          }
+        } catch (e) {}
+      }
+
+      const rockets = [];
+      const particles = [];
+      const timers = [];
+
+      const state = { rafId: null, timers, canvas, audioCtx, onResize: resize };
+      activeCelebration = state;
+
+      function launchRocket(big = false) {
+        const tx = w * (0.16 + Math.random() * 0.68);
+        const ty = h * (0.14 + Math.random() * 0.30);
+        const sx = tx + (Math.random() - 0.5) * 100;
+        const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+        const dur = 680 + Math.random() * 170; // subida mais longa para se ouvir bem o assobio
+
+        rockets.push({
+          sx,
+          sy: h + 10,
+          tx,
+          ty,
+          t: 0,
+          dur,
+          color,
+          trail: [],
+          big,
+        });
+
+        playLaunchSound((tx / w) * 2 - 1, dur / 1000);
+      }
+
+      function explode(x, y, mainColor, big) {
+        const secondColor = COLORS[Math.floor(Math.random() * COLORS.length)];
+        const palette = [mainColor, secondColor, "#ffd166"];
+        const count = big ? 68 : 48;
+
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+          const speed = (big ? 3.0 : 2.3) + Math.random() * (big ? 5.0 : 4.0);
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            color: palette[i % palette.length],
+            size: (big ? 2.6 : 2.2) + Math.random() * 2.2,
+            alpha: 1,
+            decay: 0.0075 + Math.random() * 0.006, // estrelinhas descem e brilham durante mais tempo
+            twinkle: Math.random() < 0.65,
+            star: Math.random() < 0.42,
+            trail: [],
+          });
+        }
+
+        playBurstSound((x / w) * 2 - 1, big);
+      }
+
+      function drawStar(x, y, r, color, alpha) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const rad = i % 2 === 0 ? r * 1.9 : r * 0.65;
+          const a = (i * Math.PI) / 4;
+          const px = x + Math.cos(a) * rad;
+          const py = y + Math.sin(a) * rad;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      let lastTime = performance.now();
+
+      function tick(now) {
+        if (activeCelebration !== state) return;
+        const dtMs = Math.min(now - lastTime, 40);
+        const dt = dtMs / 16.67;
+        lastTime = now;
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Atualizar e desenhar foguetes a subir
+        for (let i = rockets.length - 1; i >= 0; i--) {
+          const r = rockets[i];
+          r.t += dtMs;
+          const p = Math.min(1, r.t / r.dur);
+          const ease = 1 - (1 - p) * (1 - p);
+          const x = r.sx + (r.tx - r.sx) * p;
+          const y = r.sy + (r.ty - r.sy) * ease;
+
+          r.trail.push({ x, y });
+          if (r.trail.length > 10) r.trail.shift();
+
+          for (let j = 1; j < r.trail.length; j++) {
+            const a = j / r.trail.length;
+            ctx.beginPath();
+            ctx.moveTo(r.trail[j - 1].x, r.trail[j - 1].y);
+            ctx.lineTo(r.trail[j].x, r.trail[j].y);
+            ctx.strokeStyle = r.color;
+            ctx.globalAlpha = a * 0.75;
+            ctx.lineWidth = 2.8;
+            ctx.lineCap = "round";
+            ctx.stroke();
+          }
+
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = "#fff8dc";
+          ctx.beginPath();
+          ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (p >= 1) {
+            rockets.splice(i, 1);
+            explode(r.tx, r.ty, r.color, r.big);
+          }
+        }
+
+        // Atualizar e desenhar estrelinhas a descer
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.trail.push({ x: pt.x, y: pt.y });
+          if (pt.trail.length > 5) pt.trail.shift();
+
+          const drag = Math.pow(0.962, dt);
+          pt.vx *= drag;
+          pt.vy *= drag;
+          pt.vy += 0.06 * dt;
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.alpha -= pt.decay * dt;
+
+          if (pt.alpha <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+
+          const flicker = pt.twinkle ? 0.55 + Math.random() * 0.45 : 1;
+          const a = Math.max(0, pt.alpha * flicker);
+
+          if (pt.trail.length > 1) {
+            ctx.beginPath();
+            ctx.moveTo(pt.trail[0].x, pt.trail[0].y);
+            for (let j = 1; j < pt.trail.length; j++) {
+              ctx.lineTo(pt.trail[j].x, pt.trail[j].y);
+            }
+            ctx.strokeStyle = pt.color;
+            ctx.globalAlpha = a * 0.5;
+            ctx.lineWidth = pt.size * 0.8;
+            ctx.lineCap = "round";
+            ctx.stroke();
+          }
+
+          if (pt.star) {
+            drawStar(pt.x, pt.y, pt.size, pt.color, a);
+          } else {
+            ctx.globalAlpha = a;
+            ctx.fillStyle = pt.color;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        ctx.globalAlpha = 1;
+        state.rafId = requestAnimationFrame(tick);
+      }
+
+      // Sequência espaçada para se ouvir claramente cada subida -> estouro -> estrelinhas
+      const schedule = [
+        [0, false],
+        [750, false],
+        [1500, false],
+        [2200, true],
+        [2950, true],
+        [3220, true],
+      ];
+
+      schedule.forEach(([delay, big]) => {
+        timers.push(setTimeout(() => launchRocket(big), delay));
+      });
+
+      timers.push(setTimeout(() => { canvas.style.opacity = "0"; }, 5600));
+      timers.push(setTimeout(stopCelebration, 6600));
+
+      state.rafId = requestAnimationFrame(tick);
+    }
+
+    if (window.pageSignal) {
+      window.pageSignal.addEventListener("abort", stopCelebration);
     }
 
     // MARK: Cabeçalho e progresso
@@ -325,10 +766,15 @@
         </section>`;
 
       root.querySelector("#again").addEventListener("click", () => {
+        stopCelebration();
         current = 0;
         results = [];
         renderQuestion();
       });
+
+      if (total > 0 && score === total) {
+        celebratePerfectScore();
+      }
     }
 
     // Teclado: A–D (ou 1–4) para responder, Enter para avançar.

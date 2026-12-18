@@ -151,7 +151,7 @@ function renderFooter() {
       <div class="wrap">
         <p>As histórias aqui publicadas são textos originais do criador deste sítio.<br>
            As imagens que as ilustram foram criadas com IA.</p>
-        <p>© 2013–2026 Conta-me Uma História<br>
+        <p>© 2026 Conta-me Uma História<br>
            Criado por Fernando M. Barros · Aveiro, Portugal</p>
         <p><button class="terms-link" type="button">Termos de Utilização</button></p>
       </div>
