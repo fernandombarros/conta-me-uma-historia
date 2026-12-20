@@ -60,7 +60,7 @@ window.AUDIO = [
   { title: "Tomás e o Duende", duration: "11:22", src: "assets/audio/tomas-e-o-duende.mp3" },
   { title: "Os Guardiães", duration: "5:25", src: "assets/audio/os-guardiaes.mp3" },
   { title: "Brincadeira de Bruxinha", duration: "9:16", src: "assets/audio/brincadeira-de-bruxinha.mp3" },
-  { title: "Uma Prenda Especial", duration: "9:38", src: "assets/audio/uma-prenda-especial.mp3" },
+  { title: "Uma Prenda Especial", duration: "26:55", src: "assets/audio/uma-prenda-especial.mp3?v=2" },
   { title: "Tão Diferentes mas Amigos", duration: "9:50", src: "assets/audio/tao-diferentes-mas-amigos.mp3" },
   { title: "Na Ilha do Pessegueiro", duration: "14:49", src: "assets/audio/na-ilha-do-pessegueiro.mp3" },
   { title: "As Botas Não São Para Todos", duration: "4:59", src: "assets/audio/as-botas-nao-sao-para-todos.mp3" },
