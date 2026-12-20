@@ -234,6 +234,62 @@
       }
     }
 
+.counter-top {
+      display: none;
+    }
+
+    /* Telemóvel em modo paisagem: máximo espaço para a imagem */
+    @media (orientation: landscape) and (max-height: 540px) {
+      .reader-bar {
+        padding: 4px 14px 2px;
+        gap: 12px;
+      }
+
+      html[data-design] body[data-page="imagens"] .reader-bar > a,
+      .reader-bar a {
+        min-width: 0;
+        font-size: 14px;
+      }
+
+      .reader-bar .title {
+        display: none;
+      }
+
+      .reader-bar .side-r {
+        display: block;
+        min-width: 0;
+      }
+
+      .counter-top {
+        display: inline;
+        font-size: 13px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+        opacity: 0.85;
+        white-space: nowrap;
+      }
+
+      .viewer {
+        grid-template-columns: 52px 1fr 52px;
+        grid-template-rows: 1fr;
+        grid-template-areas: "prev stage next";
+        gap: 0 8px;
+        padding: 2px 10px 8px;
+      }
+
+      .viewer-foot {
+        display: none !important;
+      }
+
+      html[data-design] body[data-page="imagens"] .turn,
+      .turn {
+        width: 44px;
+        height: 44px;
+        font-size: 18px;
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .slide-img, .progress span { transition: none !important; }
     }
@@ -243,7 +299,9 @@
   <header class="reader-bar">
     <a href="ler.html" id="back-link">← Histórias</a>
     <span class="title" id="bar-title"></span>
-    <div class="side-r" aria-hidden="true"></div>
+    <div class="side-r">
+      <span class="counter-top" id="counter-top" aria-hidden="true"></span>
+    </div>
   </header>
 
   <div class="viewer">
@@ -275,6 +333,7 @@
     const prevBtn = $("prev");
     const nextBtn = $("next");
     const counterEl = $("counter");
+    const counterTopEl = $("counter-top");
     const progressEl = $("progress");
 
     let images = [];
@@ -303,7 +362,9 @@
       idx = Math.max(0, Math.min(images.length - 1, newIdx));
 
       const total = images.length;
-      counterEl.textContent = `Página ${idx + 1} de ${total}`;
+      const pageLabel = `Página ${idx + 1} de ${total}`;
+            counterEl.textContent = pageLabel;
+            counterTopEl.textContent = pageLabel;
       progressEl.style.width = `${((idx + 1) / total) * 100}%`;
       prevBtn.disabled = idx === 0;
       nextBtn.disabled = idx === total - 1;
