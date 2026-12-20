@@ -703,11 +703,50 @@
     const START_DELAY_MS = 2000;
     let pendingLi = null;
     let startTimer = null;
+    let scrollTimer = null;
 
     function cancelPending() {
       if (startTimer) clearTimeout(startTimer);
+      if (scrollTimer) clearTimeout(scrollTimer);
       startTimer = null;
+      scrollTimer = null;
       pendingLi = null;
+    }
+
+    // Apenas no telemóvel: desliza suavemente para mostrar todo o cartão do gira-discos.
+    function revealExpandedCard(li) {
+      if (!window.matchMedia("(max-width: 780px)").matches) return;
+      if (window.pageSignal?.aborted || !li || !li.isConnected || !li.classList.contains("is-active")) return;
+
+      const rect = li.getBoundingClientRect();
+      const viewH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      const headerH = document.querySelector(".site-header")?.getBoundingClientRect().height || 68;
+      const playerEl = document.querySelector(".player");
+      // Reserva sempre os 56px da barra azul do leitor (mesmo que só abra ao fim dos 2s)
+      const playerH = playerEl && !playerEl.hidden ? playerEl.getBoundingClientRect().height : 56;
+      const topSafe = headerH + playerH + 14;
+      const bottomSafe = 16;
+
+      const availH = viewH - topSafe - bottomSafe;
+      const delta = rect.height <= availH
+        ? rect.top - (topSafe + (availH - rect.height) / 2)
+        : rect.top - topSafe;
+
+      if (Math.abs(delta) > 6) {
+        window.scrollBy({
+          top: delta,
+          behavior: reduceMotion.matches ? "instant" : "smooth",
+        });
+      }
+    }
+
+    function scheduleReveal(li) {
+      if (scrollTimer) clearTimeout(scrollTimer);
+      if (!window.matchMedia("(max-width: 780px)").matches) return;
+      scrollTimer = setTimeout(() => {
+        scrollTimer = null;
+        revealExpandedCard(li);
+      }, reduceMotion.matches ? 40 : 460);
     }
 
     window.pageSignal.addEventListener("abort", cancelPending);
@@ -743,6 +782,7 @@
         if (wasPlaying) Player.toggle();
         pendingLi = li;
         if (last) draw(wasPlaying ? { ...last, playing: false } : last);
+        scheduleReveal(li);
         startTimer = setTimeout(() => {
           if (window.pageSignal.aborted || pendingLi !== li) return;
           cancelPending();
