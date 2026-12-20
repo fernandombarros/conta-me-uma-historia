@@ -733,8 +733,26 @@
       const next = root.querySelector("#next");
       next.hidden = false;
       next.focus({ preventScroll: true });
-    }
 
+      // Apenas no telemóvel: desliza suavemente o mínimo necessário para o botão
+      // "Próxima pergunta" ficar sempre visível com alguma folga em baixo.
+      if (window.matchMedia("(max-width: 760px)").matches) {
+        setTimeout(() => {
+          if (window.pageSignal?.aborted || !next.isConnected) return;
+          const feedback = root.querySelector(".feedback");
+          const rect = (feedback || next).getBoundingClientRect();
+          const viewH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+          const margin = 40;
+          if (rect.bottom > viewH - margin) {
+            const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+            window.scrollBy({
+              top: rect.bottom - (viewH - margin),
+              behavior: smooth ? "smooth" : "instant",
+            });
+          }
+        }, 150);
+      }
+    }
     function advance() {
       current += 1;
       if (current < quiz.questions.length) renderQuestion();
