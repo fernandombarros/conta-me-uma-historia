@@ -181,6 +181,8 @@ const Player = (() => {
   let track = null;   // { title, src, duration }
   let bar;
   let lastSave = 0;
+  let endTimer = null;
+  const cancelEnd = () => { if (endTimer) { clearTimeout(endTimer); endTimer = null; } };
 
   const state = () => ({
     track,
@@ -236,6 +238,7 @@ const Player = (() => {
       emit();
     },
     close() {
+      cancelEnd();
       audio.pause();
       audio.removeAttribute("src");
       audio.load();
@@ -243,6 +246,7 @@ const Player = (() => {
       save();
       bar.hidden = true;
       document.documentElement.classList.remove("has-player");
+      if ("mediaSession" in navigator) navigator.mediaSession.metadata = null;
       emit();
     },
     // fn recebe o estado sempre que algo muda; deixa de receber quando `signal` é abortado.
@@ -321,7 +325,16 @@ const Player = (() => {
     });
 
     ["play", "pause", "loadedmetadata", "seeked"].forEach((ev) => audio.addEventListener(ev, () => { emit(); save(); }));
-    audio.addEventListener("ended", () => api.close());
+    audio.addEventListener("play", cancelEnd);
+    audio.addEventListener("seeked", cancelEnd);
+    audio.addEventListener("ended", () => {
+      cancelEnd();
+      emit();
+      endTimer = setTimeout(() => {
+        endTimer = null;
+        api.close();
+      }, 2000);
+    });
     audio.addEventListener("timeupdate", () => {
       emit();
       if (Date.now() - lastSave > 2000) { lastSave = Date.now(); save(); }
