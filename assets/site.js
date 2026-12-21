@@ -321,7 +321,7 @@ const Player = (() => {
     });
 
     ["play", "pause", "loadedmetadata", "seeked"].forEach((ev) => audio.addEventListener(ev, () => { emit(); save(); }));
-    audio.addEventListener("ended", () => { audio.currentTime = 0; emit(); save(); });
+    audio.addEventListener("ended", () => api.close());
     audio.addEventListener("timeupdate", () => {
       emit();
       if (Date.now() - lastSave > 2000) { lastSave = Date.now(); save(); }
