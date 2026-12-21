@@ -55,7 +55,7 @@ window.RECEIVED = [
 // Áudio-histórias (guardadas em assets/audio/).
 // Para juntar uma nova no futuro: coloca o MP3 em assets/audio/ e acrescenta 1 linha aqui.
 window.AUDIO = [
-  { title: "Pacholinha e Toc Toc", duration: "3:52", src: "assets/audio/pacholinha-e-toc-toc.mp3" },
+  { title: "Pacholinha e Toc Toc", duration: "2:54", src: "assets/audio/pacholinha-e-toc-toc.mp3?v=2" },
   { title: "Um Segredo Azul", duration: "23:16", src: "assets/audio/um-segredo-azul.mp3" },
   { title: "Tomás e o Duende", duration: "11:22", src: "assets/audio/tomas-e-o-duende.mp3" },
   { title: "Os Guardiães", duration: "5:25", src: "assets/audio/os-guardiaes.mp3" },
